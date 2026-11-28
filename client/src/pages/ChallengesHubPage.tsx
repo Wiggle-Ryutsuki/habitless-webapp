@@ -229,7 +229,8 @@ export const ChallengesHubPage: React.FC = () => {
             }}
           >
             {challenges.map((prog) => {
-              const isEnded = prog.status !== 'PUBLISHED' || Boolean(prog.myEnrollment?.hasUnresolvedEndedHabits);
+              const isEnded = Boolean(prog.myEnrollment?.hasUnresolvedEndedHabits);
+              const isUnpublished = prog.status !== 'PUBLISHED';
               const isEnrolled = prog.myEnrollment?.status === 'ACTIVE';
 
               return (
@@ -297,6 +298,20 @@ export const ChallengesHubPage: React.FC = () => {
                             }}
                           >
                             Challenge (Ended)
+                          </span>
+                        ) : isUnpublished && isEnrolled ? (
+                          <span
+                            style={{
+                              fontSize: '0.6875rem',
+                              fontWeight: 700,
+                              padding: '2px 8px',
+                              borderRadius: '10px',
+                              backgroundColor: '#ebf8ff',
+                              color: '#2b6cb0',
+                              border: '1px solid #bee3f8',
+                            }}
+                          >
+                            Unpublished (Updating)
                           </span>
                         ) : isEnrolled ? (
                           <span
@@ -411,6 +426,8 @@ export const ChallengesHubPage: React.FC = () => {
                           ? '#2c7a7b'
                           : isEnded
                           ? '#718096'
+                          : isUnpublished
+                          ? '#4a5568'
                           : 'var(--walnut)',
                         color: '#fff',
                         fontSize: '0.875rem',
@@ -426,6 +443,8 @@ export const ChallengesHubPage: React.FC = () => {
                         ? 'Enrolled — View Details'
                         : isEnded
                         ? 'View Ended Challenge'
+                        : isUnpublished
+                        ? 'View Challenge'
                         : prog.myEnrollment?.status === 'LEFT'
                         ? 'Re-Join Challenge'
                         : 'Join Challenge'}

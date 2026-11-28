@@ -187,6 +187,21 @@ describe('Feature 8 Challenges Lifecycle & Sync API (API-S2-05, API-S2-06)', () 
       where: { programId, user: { email: pEmail }, isActive: true },
     });
     expect(restoredHabits.every((h) => h.challengeStatus === 'ACTIVE')).toBe(true);
+
+    // Verify detail and list return active enrollment (no rejoin needed)
+    const detailAfterRepublish = await request(app)
+      .get(`/api/challenges/${programId}`)
+      .set('Authorization', `Bearer ${participantToken}`);
+    expect(detailAfterRepublish.status).toBe(200);
+    expect(detailAfterRepublish.body.myEnrollment.status).toBe('ACTIVE');
+    expect(detailAfterRepublish.body.myEnrollment.hasUnresolvedEndedHabits).toBe(false);
+
+    // Verify participant is already enrolled (not in a state requiring rejoin)
+    const joinAttempt = await request(app)
+      .post(`/api/challenges/${programId}/join`)
+      .set('Authorization', `Bearer ${participantToken}`);
+    expect(joinAttempt.status).toBe(409);
+    expect(joinAttempt.body.error.code).toBe('ALREADY_ENROLLED');
   });
 
   it('API-S2-06: edited republish increments version, flags updateAvailable, and sync applies changes without touching logs', async () => {

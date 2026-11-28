@@ -59,8 +59,10 @@ export const ChallengeInfoModal: React.FC<ChallengeInfoModalProps> = ({
       const data = await fetchPublicChallenge(id);
       setChallenge(data);
       setMyRating(data.myRating ?? null);
-      if (initialChallengeStatus === 'ENDED' || data.myEnrollment?.hasUnresolvedEndedHabits) {
+      if (data.status === 'PUBLISHED' && data.myEnrollment?.hasUnresolvedEndedHabits) {
         setShowLeavePrompt(true);
+      } else {
+        setShowLeavePrompt(false);
       }
     } catch (err: any) {
       setError(err instanceof ChallengeApiError ? err.message : 'Failed to load challenge details.');
@@ -71,7 +73,7 @@ export const ChallengeInfoModal: React.FC<ChallengeInfoModalProps> = ({
 
   useEffect(() => {
     if (isOpen && programId) {
-      setShowLeavePrompt(initialChallengeStatus === 'ENDED');
+      setShowLeavePrompt(false);
       setActionSuccessMessage(null);
       setCommentText('');
       setCommentError(null);
@@ -80,7 +82,7 @@ export const ChallengeInfoModal: React.FC<ChallengeInfoModalProps> = ({
       setChallenge(null);
       setError(null);
     }
-  }, [isOpen, programId, initialChallengeStatus]);
+  }, [isOpen, programId]);
 
   useEffect(() => {
     if (isOpen && !loading) {
@@ -194,10 +196,10 @@ export const ChallengeInfoModal: React.FC<ChallengeInfoModalProps> = ({
 
   if (!isOpen) return null;
 
-  const isEnded =
-    initialChallengeStatus === 'ENDED' ||
-    challenge?.myEnrollment?.hasUnresolvedEndedHabits ||
-    (challenge && challenge.status !== 'PUBLISHED');
+  const isEnded = challenge
+    ? (challenge.status === 'PUBLISHED' && Boolean(challenge.myEnrollment?.hasUnresolvedEndedHabits))
+    : initialChallengeStatus === 'ENDED';
+  const isUnpublished = challenge ? challenge.status !== 'PUBLISHED' : false;
 
   const isEnrolled = challenge?.myEnrollment?.status === 'ACTIVE';
   const canRateAndComment = isEnrolled || challenge?.myEnrollment?.status === 'COMPLETED';
@@ -402,6 +404,31 @@ export const ChallengeInfoModal: React.FC<ChallengeInfoModalProps> = ({
                 </div>
               )}
 
+              {/* Unpublished Challenge Info Banner */}
+              {isUnpublished && isEnrolled && (
+                <div
+                  data-testid="unpublished-challenge-banner"
+                  style={{
+                    backgroundColor: '#ebf8ff',
+                    border: '1px solid #bee3f8',
+                    borderRadius: '8px',
+                    padding: '0.875rem 1rem',
+                    marginBottom: '1rem',
+                  }}
+                >
+                  <p
+                    style={{
+                      margin: 0,
+                      fontSize: '0.875rem',
+                      fontWeight: 600,
+                      color: '#2b6cb0',
+                    }}
+                  >
+                    ℹ️ This challenge is currently unpublished while the manager makes updates. Your progress is saved and your enrollment will remain active when republished.
+                  </p>
+                </div>
+              )}
+
               {/* Keep vs Remove Prompt Banner */}
               {showLeavePrompt && (
                 <div
@@ -422,7 +449,7 @@ export const ChallengeInfoModal: React.FC<ChallengeInfoModalProps> = ({
                     }}
                   >
                     {isEnded
-                      ? 'This challenge has ended or was unpublished. Choose how to handle your enrolled habits:'
+                      ? 'This challenge has ended. Choose how to handle your enrolled habits:'
                       : 'Choose how to handle your enrolled habits before leaving:'}
                   </p>
                   <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
@@ -460,23 +487,21 @@ export const ChallengeInfoModal: React.FC<ChallengeInfoModalProps> = ({
                     >
                       Remove Habits
                     </button>
-                    {!isEnded && (
-                      <button
-                        onClick={() => setShowLeavePrompt(false)}
-                        disabled={actionLoading}
-                        style={{
-                          backgroundColor: 'transparent',
-                          color: '#4a5568',
-                          border: '1px solid #cbd5e0',
-                          padding: '8px 14px',
-                          borderRadius: '6px',
-                          fontSize: '0.8125rem',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Cancel
-                      </button>
-                    )}
+                    <button
+                      onClick={() => setShowLeavePrompt(false)}
+                      disabled={actionLoading}
+                      style={{
+                        backgroundColor: 'transparent',
+                        color: '#4a5568',
+                        border: '1px solid #cbd5e0',
+                        padding: '8px 14px',
+                        borderRadius: '6px',
+                        fontSize: '0.8125rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Cancel
+                    </button>
                   </div>
                 </div>
               )}
@@ -870,7 +895,7 @@ export const ChallengeInfoModal: React.FC<ChallengeInfoModalProps> = ({
             <button
               onClick={handleJoin}
               disabled={actionLoading}
-              aria-label="Join Challenge"
+              aria-label={challenge.myEnrollment?.status === 'LEFT' ? 'Re-Join Challenge' : 'Join Challenge'}
               style={{
                 backgroundColor: '#319795',
                 color: '#fff',
