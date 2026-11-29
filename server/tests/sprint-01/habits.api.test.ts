@@ -81,13 +81,13 @@ describe('Habit Management API (API-05, API-06, API-07, API-08)', () => {
       createdHabitId = res.body.id;
     });
 
-    it('API-06: rejects habit creation with arbitrary hex color outside the 8 approved palette colors with 422', async () => {
+    it('API-06: rejects habit creation with malformed hex color format with 422', async () => {
       const res = await request(app)
         .post('/api/habits')
         .set('Authorization', `Bearer ${participant1Token}`)
         .send({
           title: 'Invalid Color Habit',
-          colorHex: '#9C27B0', // Purple (not in palette)
+          colorHex: '#123', // Malformed 3-digit hex (requires 6-digit hex)
           frequency: 'DAILY',
         });
 
@@ -281,7 +281,7 @@ describe('Habit Management API (API-05, API-06, API-07, API-08)', () => {
         .put(`/api/habits/${createdHabitId}`)
         .set('Authorization', `Bearer ${participant1Token}`)
         .send({
-          colorHex: '#123456',
+          colorHex: '#invalid',
         });
 
       expect(res.status).toBe(422);

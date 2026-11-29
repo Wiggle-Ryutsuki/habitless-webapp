@@ -4,6 +4,8 @@ import { prisma } from '../db/prisma.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { isValidHabitColor, normalizeHabitColor } from '../utils/palette-validator.js';
 import { isValidDateRange } from '../utils/schedule-validator.js';
+import { isValidIsoDateString, toUtcMidnight } from '../utils/dashboard-calc.js';
+import { computeHabitStats } from '../utils/habit-stats.js';
 
 const VALID_FREQUENCIES: FrequencyType[] = [
   'DAILY',
@@ -13,6 +15,23 @@ const VALID_FREQUENCIES: FrequencyType[] = [
   'MONTHLY',
   'CUSTOM_DAYS',
 ];
+
+function normalizeHabitCategory(category: unknown): string | null {
+  if (category === undefined || category === null) {
+    return null;
+  }
+  if (typeof category !== 'string') {
+    throw new AppError(422, 'INVALID_HABIT_CATEGORY', 'Category must be a string.');
+  }
+  const trimmed = category.trim();
+  if (trimmed.length === 0) {
+    return null;
+  }
+  if (trimmed.length > 50) {
+    throw new AppError(422, 'INVALID_HABIT_CATEGORY', 'Category cannot exceed 50 characters.');
+  }
+  return trimmed;
+}
 
 export async function getHabits(req: Request, res: Response, next: NextFunction) {
   try {
@@ -24,6 +43,16 @@ export async function getHabits(req: Request, res: Response, next: NextFunction)
       where: {
         userId,
         isActive,
+      },
+      include: {
+        program: {
+          select: {
+            id: true,
+            title: true,
+            version: true,
+            status: true,
+          },
+        },
       },
       orderBy: {
         createdAt: 'asc',
@@ -42,6 +71,7 @@ export async function createHabit(req: Request, res: Response, next: NextFunctio
     const {
       title,
       description,
+      category,
       colorHex,
       frequency,
       daysOfWeek,
@@ -60,12 +90,15 @@ export async function createHabit(req: Request, res: Response, next: NextFunctio
       throw new AppError(422, 'INVALID_HABIT_DESCRIPTION', 'Description cannot exceed 500 characters.');
     }
 
-    // 3. Color Validation (8 fixed habit colors)
+    // 2b. Category Validation & Normalization
+    const normalizedCategory = normalizeHabitCategory(category);
+
+    // 3. Color Validation (valid 6-char or 8-char hex)
     if (!colorHex || !isValidHabitColor(colorHex)) {
       throw new AppError(
         422,
         'INVALID_HABIT_COLOR',
-        'Color must be one of the 8 fixed habit palette colors: #448aff (Blue Energy), #1565c0 (Ocean Deep), #009688 (Verdigris), #8bc34a (Yellow Green), #ffc107 (Amber Gold), #ff9800 (Amber Glow), #f44336 (Cinnabar), #ad1457 (Cherry Rose).'
+        'Color must be a valid 6-character hex color code (e.g., #448aff, #9c27b0).'
       );
     }
     const normalizedColor = normalizeHabitColor(colorHex);
@@ -132,6 +165,7 @@ export async function createHabit(req: Request, res: Response, next: NextFunctio
         userId,
         title: title.trim(),
         description: description ? description.trim() : null,
+        category: normalizedCategory,
         colorHex: normalizedColor,
         frequency: frequency as FrequencyType,
         daysOfWeek: finalDaysOfWeek,
@@ -195,6 +229,7 @@ export async function updateHabit(req: Request, res: Response, next: NextFunctio
     const {
       title,
       description,
+      category,
       colorHex,
       frequency,
       daysOfWeek,
@@ -219,12 +254,16 @@ export async function updateHabit(req: Request, res: Response, next: NextFunctio
       dataToUpdate.description = description ? description.trim() : null;
     }
 
+    if (category !== undefined) {
+      dataToUpdate.category = normalizeHabitCategory(category);
+    }
+
     if (colorHex !== undefined) {
       if (!isValidHabitColor(colorHex)) {
         throw new AppError(
           422,
           'INVALID_HABIT_COLOR',
-          'Color must be one of the 8 fixed habit palette colors: #448aff (Blue Energy), #1565c0 (Ocean Deep), #009688 (Verdigris), #8bc34a (Yellow Green), #ffc107 (Amber Gold), #ff9800 (Amber Glow), #f44336 (Cinnabar), #ad1457 (Cherry Rose).'
+          'Color must be a valid 6-character hex color code (e.g., #448aff, #9c27b0).'
         );
       }
       dataToUpdate.colorHex = normalizeHabitColor(colorHex);
@@ -329,6 +368,89 @@ export async function archiveHabit(req: Request, res: Response, next: NextFuncti
     });
 
     res.status(204).send();
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getHabitStats(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = req.user!.id;
+    const rawId = req.params.id;
+
+    if (!/^\d+$/.test(rawId)) {
+      throw new AppError(404, 'HABIT_NOT_FOUND', 'Habit not found.');
+    }
+    const habitId = parseInt(rawId, 10);
+
+    const modeParam = req.query.mode;
+    let mode: 'month' | 'year' = 'month';
+    if (modeParam !== undefined) {
+      if (modeParam !== 'month' && modeParam !== 'year') {
+        throw new AppError(422, 'INVALID_STATS_MODE', "Mode must be either 'month' or 'year'.");
+      }
+      mode = modeParam;
+    }
+
+    const dateQuery = req.query.date;
+    let anchorTodayStr: string;
+    if (dateQuery !== undefined) {
+      if (typeof dateQuery !== 'string' || !isValidIsoDateString(dateQuery)) {
+        throw new AppError(422, 'INVALID_DATE_FORMAT', 'Date must be formatted as YYYY-MM-DD.');
+      }
+      anchorTodayStr = dateQuery;
+    } else {
+      anchorTodayStr = new Date().toISOString().split('T')[0];
+    }
+
+    const anchorToday = toUtcMidnight(anchorTodayStr);
+
+    const yearParam = req.query.year;
+    let year = anchorToday.getUTCFullYear();
+    if (yearParam !== undefined) {
+      if (typeof yearParam !== 'string' || !/^\d+$/.test(yearParam)) {
+        throw new AppError(422, 'INVALID_YEAR', 'Year must be a valid 4-digit integer between 1900 and 2100.');
+      }
+      year = parseInt(yearParam, 10);
+      if (year < 1900 || year > 2100) {
+        throw new AppError(422, 'INVALID_YEAR', 'Year must be a valid 4-digit integer between 1900 and 2100.');
+      }
+    }
+
+    const monthParam = req.query.month;
+    let month = anchorToday.getUTCMonth() + 1;
+    if (monthParam !== undefined) {
+      if (typeof monthParam !== 'string' || !/^\d+$/.test(monthParam)) {
+        throw new AppError(422, 'INVALID_MONTH', 'Month must be an integer between 1 and 12.');
+      }
+      month = parseInt(monthParam, 10);
+      if (month < 1 || month > 12) {
+        throw new AppError(422, 'INVALID_MONTH', 'Month must be an integer between 1 and 12.');
+      }
+    }
+
+    const habit = await prisma.habit.findFirst({
+      where: {
+        id: habitId,
+      },
+    });
+
+    if (!habit || habit.userId !== userId || !habit.isActive) {
+      throw new AppError(404, 'HABIT_NOT_FOUND', 'Habit not found.');
+    }
+
+    const logs = await prisma.habitLog.findMany({
+      where: {
+        habitId: habit.id,
+        completed: true,
+      },
+      select: {
+        logDate: true,
+        completed: true,
+      },
+    });
+
+    res.status(200).json(computeHabitStats(habit, logs, { mode, month, year, anchorTodayStr }));
   } catch (error) {
     next(error);
   }
