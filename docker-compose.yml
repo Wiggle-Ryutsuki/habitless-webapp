@@ -29,7 +29,7 @@ services:
     environment:
       NODE_ENV: ${NODE_ENV:-production}
       DATABASE_URL: postgresql://${POSTGRES_USER:-habitless_user}:${POSTGRES_PASSWORD:-habitless_password}@db:5432/${POSTGRES_DB:-habitless_dev}?schema=public
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-AdminInitial123!}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-ManagerPass123!}
       DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-DemoInitial123!}
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
     command: ["sh", "-c", "npx prisma migrate deploy && npm run db:seed"]
