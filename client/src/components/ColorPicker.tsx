@@ -44,8 +44,9 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, id })
     return [...DEFAULT_HABIT_COLORS];
   });
 
-  const colorInputRef = useRef<HTMLInputElement>(null);
-  const editColorInputRef = useRef<HTMLInputElement>(null);
+  const [activePanel, setActivePanel] = useState<'ADD' | 'EDIT' | null>(null);
+  const [draftHex, setDraftHex] = useState<string>('#9c27b0');
+  const [hexInputError, setHexInputError] = useState<string | null>(null);
 
   const normalizedValue = value ? value.toLowerCase() : DEFAULT_HABIT_COLORS[0].hex.toLowerCase();
 
@@ -94,38 +95,96 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, id })
     if (el) el.focus();
   };
 
-  const handleAddColor = (newHex: string) => {
-    if (!/^#[0-9a-fA-F]{6}$/i.test(newHex)) return;
-    if (palette.length >= MAX_PALETTE_COLORS) return;
+  const openAddPanel = () => {
+    setDraftHex('#9c27b0');
+    setHexInputError(null);
+    setActivePanel('ADD');
+  };
 
-    const normalizedNew = newHex.toLowerCase();
-    const existingIndex = palette.findIndex((c) => c.hex.toLowerCase() === normalizedNew);
-    if (existingIndex >= 0) {
-      onChange(palette[existingIndex].hex);
+  const openEditPanel = () => {
+    setDraftHex(normalizedValue);
+    setHexInputError(null);
+    setActivePanel('EDIT');
+  };
+
+  const closePanel = () => {
+    setActivePanel(null);
+    setHexInputError(null);
+  };
+
+  const handleDraftHexChange = (inputVal: string) => {
+    let val = inputVal.trim();
+    if (!val.startsWith('#') && val.length > 0) {
+      val = `#${val}`;
+    }
+    setDraftHex(val);
+    if (/^#[0-9a-fA-F]{6}$/i.test(val)) {
+      setHexInputError(null);
+    } else {
+      setHexInputError('Must be valid 6-char hex code (e.g. #9C27B0)');
+    }
+  };
+
+  const handleConfirmAdd = () => {
+    if (!/^#[0-9a-fA-F]{6}$/i.test(draftHex)) {
+      setHexInputError('Please enter a valid 6-character hex code (e.g. #9C27B0)');
+      return;
+    }
+    if (palette.length >= MAX_PALETTE_COLORS) {
+      setHexInputError(`Palette maximum capacity (${MAX_PALETTE_COLORS}) reached.`);
       return;
     }
 
-    const updated = [...palette, { name: `Custom ${newHex.toUpperCase()}`, hex: normalizedNew }];
+    const normalizedNew = draftHex.toLowerCase();
+    const existingIndex = palette.findIndex((c) => c.hex.toLowerCase() === normalizedNew);
+    if (existingIndex >= 0) {
+      onChange(palette[existingIndex].hex);
+      closePanel();
+      return;
+    }
+
+    const updated = [...palette, { name: `Custom ${draftHex.toUpperCase()}`, hex: normalizedNew }];
     savePalette(updated);
     onChange(normalizedNew);
+    closePanel();
   };
 
-  const handleEditColor = (index: number, newHex: string) => {
-    if (!/^#[0-9a-fA-F]{6}$/i.test(newHex)) return;
-    const normalizedNew = newHex.toLowerCase();
-    const updated = [...palette];
-    updated[index] = { name: `Custom ${newHex.toUpperCase()}`, hex: normalizedNew };
-    savePalette(updated);
-    onChange(normalizedNew);
+  const handleConfirmEdit = () => {
+    if (!/^#[0-9a-fA-F]{6}$/i.test(draftHex)) {
+      setHexInputError('Please enter a valid 6-character hex code (e.g. #9C27B0)');
+      return;
+    }
+
+    const normalizedNew = draftHex.toLowerCase();
+    const idx = palette.findIndex((c) => c.hex.toLowerCase() === normalizedValue);
+    if (idx >= 0) {
+      const updated = [...palette];
+      updated[idx] = { name: `Custom ${draftHex.toUpperCase()}`, hex: normalizedNew };
+      savePalette(updated);
+      onChange(normalizedNew);
+    }
+    closePanel();
+  };
+
+  const handleRemoveColor = () => {
+    if (palette.length <= 1) return;
+    const filtered = palette.filter((c) => c.hex.toLowerCase() !== normalizedValue);
+    savePalette(filtered);
+    onChange(filtered[0]?.hex || DEFAULT_HABIT_COLORS[0].hex);
+    closePanel();
   };
 
   const handleResetPalette = () => {
     savePalette([...DEFAULT_HABIT_COLORS]);
     onChange(DEFAULT_HABIT_COLORS[0].hex);
+    closePanel();
   };
+
+  const isCurrentDefault = DEFAULT_HABIT_COLORS.some((c) => c.hex.toLowerCase() === normalizedValue);
 
   return (
     <div style={{ padding: '0.25rem 0' }}>
+      {/* Palette Swatches Row */}
       <div
         id={id}
         role="radiogroup"
@@ -191,11 +250,13 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, id })
           );
         })}
 
-        {/* Add Color Button (only when palette < 16) */}
+        {/* Add Color Trigger Button (only when palette < 16) */}
         {palette.length < MAX_PALETTE_COLORS && (
-          <div style={{ display: 'inline-flex', alignItems: 'center', position: 'relative' }}>
-            <label
-              htmlFor={`${id || 'color-picker'}-add-input`}
+          <div style={{ display: 'inline-flex', alignItems: 'center' }}>
+            <button
+              id={`${id || 'color-picker'}-add-btn`}
+              type="button"
+              onClick={openAddPanel}
               style={{
                 width: '36px',
                 height: '36px',
@@ -208,28 +269,14 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, id })
                 color: 'var(--walnut)',
                 fontSize: '18px',
                 fontWeight: 700,
-                backgroundColor: 'transparent',
+                backgroundColor: activePanel === 'ADD' ? 'var(--papaya-whip)' : 'transparent',
                 transition: 'all 0.15s ease',
               }}
               title={`Add custom color (${palette.length}/${MAX_PALETTE_COLORS})`}
               aria-label="Add custom color"
             >
               +
-              <input
-                id={`${id || 'color-picker'}-add-input`}
-                ref={colorInputRef}
-                type="color"
-                aria-label="Custom color picker input"
-                style={{
-                  position: 'absolute',
-                  opacity: 0,
-                  width: '1px',
-                  height: '1px',
-                  pointerEvents: 'none',
-                }}
-                onChange={(e) => handleAddColor(e.target.value)}
-              />
-            </label>
+            </button>
           </div>
         )}
       </div>
@@ -254,43 +301,43 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, id })
           </span>
 
           {/* Edit current color trigger */}
-          <label
-            htmlFor={`${id || 'color-picker'}-edit-input`}
+          <button
+            type="button"
+            onClick={openEditPanel}
             style={{
+              background: 'transparent',
+              border: 'none',
               cursor: 'pointer',
               color: 'var(--walnut)',
               textDecoration: 'underline',
               fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
+              padding: 0,
+              fontSize: '0.75rem',
             }}
           >
             Edit Color
-            <input
-              id={`${id || 'color-picker'}-edit-input`}
-              ref={editColorInputRef}
-              type="color"
-              value={normalizedValue}
-              aria-label="Edit selected color"
+          </button>
+
+          {/* Remove custom color trigger if not default or if > 1 */}
+          {(!isCurrentDefault || palette.length > DEFAULT_HABIT_COLORS.length) && palette.length > 1 && (
+            <button
+              type="button"
+              onClick={handleRemoveColor}
               style={{
-                position: 'absolute',
-                opacity: 0,
-                width: '1px',
-                height: '1px',
-                pointerEvents: 'none',
+                background: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+                color: 'var(--light-coral)',
+                textDecoration: 'underline',
+                fontWeight: 600,
+                padding: 0,
+                fontSize: '0.75rem',
               }}
-              onChange={(e) => {
-                const targetHex = e.target.value;
-                const idx = palette.findIndex((c) => c.hex.toLowerCase() === normalizedValue);
-                if (idx >= 0) {
-                  handleEditColor(idx, targetHex);
-                } else if (palette.length < MAX_PALETTE_COLORS) {
-                  handleAddColor(targetHex);
-                }
-              }}
-            />
-          </label>
+              title="Remove selected color from palette"
+            >
+              Remove Color
+            </button>
+          )}
         </div>
 
         {palette.length !== DEFAULT_HABIT_COLORS.length ||
@@ -312,6 +359,150 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, id })
           </button>
         ) : null}
       </div>
+
+      {/* Confirmation & Preview Popover Panel (Prevents Drag Spamming on Windows) */}
+      {activePanel && (
+        <div
+          role="dialog"
+          aria-label={activePanel === 'ADD' ? 'Add Custom Color Dialog' : 'Edit Color Dialog'}
+          style={{
+            marginTop: '0.75rem',
+            padding: '12px 16px',
+            backgroundColor: '#ffffff',
+            border: '1px solid var(--papaya-whip)',
+            borderRadius: '8px',
+            boxShadow: '0 4px 12px rgba(114, 67, 25, 0.1)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '10px',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontWeight: 700, fontSize: '0.8125rem', color: 'var(--walnut)' }}>
+              {activePanel === 'ADD' ? 'Add Custom Color' : 'Edit Selected Color'}
+            </span>
+            <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+              Dragging preview does not save until confirmed
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            {/* Live Preview Circle */}
+            <span
+              data-testid="color-preview-circle"
+              style={{
+                width: '32px',
+                height: '32px',
+                borderRadius: '50%',
+                backgroundColor: /^#[0-9a-fA-F]{6}$/i.test(draftHex) ? draftHex : '#cccccc',
+                boxShadow: '0 2px 4px rgba(0,0,0,0.15)',
+                border: '2px solid #ffffff',
+                flexShrink: 0,
+              }}
+              title="Live color preview"
+            />
+
+            {/* Native Visual Color Picker (Updates draft preview only, never spams palette) */}
+            <label
+              htmlFor={`${id || 'color-picker'}-visual-input`}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                cursor: 'pointer',
+                backgroundColor: 'var(--papaya-whip)',
+                color: 'var(--walnut)',
+                padding: '6px 10px',
+                borderRadius: '6px',
+                fontSize: '0.75rem',
+                fontWeight: 600,
+              }}
+            >
+              🎨 Pick Wheel
+              <input
+                id={`${id || 'color-picker'}-visual-input`}
+                type="color"
+                aria-label={activePanel === 'ADD' ? 'Custom color picker input' : 'Edit selected color input'}
+                value={/^#[0-9a-fA-F]{6}$/i.test(draftHex) ? draftHex : '#9c27b0'}
+                onChange={(e) => handleDraftHexChange(e.target.value)}
+                style={{
+                  position: 'absolute',
+                  opacity: 0,
+                  width: '1px',
+                  height: '1px',
+                  pointerEvents: 'none',
+                }}
+              />
+            </label>
+
+            {/* Manual Hex Input */}
+            <input
+              type="text"
+              aria-label="Hex color code input"
+              value={draftHex}
+              placeholder="#RRGGBB"
+              maxLength={7}
+              onChange={(e) => handleDraftHexChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  if (activePanel === 'ADD') handleConfirmAdd();
+                  else handleConfirmEdit();
+                }
+              }}
+              style={{
+                width: '90px',
+                padding: '5px 8px',
+                borderRadius: '6px',
+                border: hexInputError ? '1px solid var(--light-coral)' : '1px solid #ccc',
+                fontSize: '0.8125rem',
+                fontFamily: 'monospace',
+                textTransform: 'uppercase',
+              }}
+            />
+
+            {/* Confirmation Buttons */}
+            <button
+              type="button"
+              onClick={activePanel === 'ADD' ? handleConfirmAdd : handleConfirmEdit}
+              style={{
+                backgroundColor: 'var(--walnut)',
+                color: '#ffffff',
+                border: 'none',
+                padding: '6px 12px',
+                borderRadius: '6px',
+                fontSize: '0.75rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              {activePanel === 'ADD' ? 'Add to Palette' : 'Save Changes'}
+            </button>
+
+            <button
+              type="button"
+              onClick={closePanel}
+              style={{
+                backgroundColor: 'transparent',
+                color: 'var(--color-text-muted)',
+                border: '1px solid #ccc',
+                padding: '5px 10px',
+                borderRadius: '6px',
+                fontSize: '0.75rem',
+                cursor: 'pointer',
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+
+          {hexInputError && (
+            <div style={{ fontSize: '0.75rem', color: 'var(--light-coral)', fontWeight: 500 }}>
+              {hexInputError}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

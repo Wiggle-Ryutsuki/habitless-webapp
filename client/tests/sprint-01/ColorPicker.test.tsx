@@ -65,11 +65,18 @@ describe('Color Swatch Picker Component (UI-02)', () => {
 
     expect(screen.getByTestId('palette-counter')).toHaveTextContent(/8\/16 colors/i);
 
+    // Click Add Custom Color button to open confirm panel
+    const addBtn = screen.getByRole('button', { name: /add custom color/i });
+    fireEvent.click(addBtn);
+
     const addInput = screen.getByLabelText(/custom color picker input/i);
     expect(addInput).toBeInTheDocument();
 
-    // Add 9th color (#9c27b0)
+    // Select color (#9c27b0) and confirm
     fireEvent.change(addInput, { target: { value: '#9c27b0' } });
+    const confirmBtn = screen.getByRole('button', { name: /add to palette/i });
+    fireEvent.click(confirmBtn);
+
     expect(handleChange).toHaveBeenCalledWith('#9c27b0');
     expect(screen.getByTestId('palette-counter')).toHaveTextContent(/9\/16 colors/i);
   });
@@ -86,7 +93,7 @@ describe('Color Swatch Picker Component (UI-02)', () => {
     render(<ColorPicker value="#000000" onChange={handleChange} id="max-picker" />);
 
     expect(screen.getByTestId('palette-counter')).toHaveTextContent(/16\/16 colors \(Max reached\)/i);
-    expect(screen.queryByLabelText(/custom color picker input/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /add custom color/i })).not.toBeInTheDocument();
 
     localStorage.removeItem('habitless_custom_palette');
   });
@@ -95,11 +102,18 @@ describe('Color Swatch Picker Component (UI-02)', () => {
     const handleChange = vi.fn();
     render(<ColorPicker value="#448aff" onChange={handleChange} id="edit-picker" />);
 
-    const editInput = screen.getByLabelText(/edit selected color/i);
+    // Click Edit Color button to open edit panel
+    const editBtn = screen.getByRole('button', { name: /edit color/i });
+    fireEvent.click(editBtn);
+
+    const editInput = screen.getByLabelText(/edit selected color input/i);
     expect(editInput).toBeInTheDocument();
 
-    // Edit selected color from #448aff to #e91e63
+    // Edit selected color from #448aff to #e91e63 and confirm
     fireEvent.change(editInput, { target: { value: '#e91e63' } });
+    const saveBtn = screen.getByRole('button', { name: /save changes/i });
+    fireEvent.click(saveBtn);
+
     expect(handleChange).toHaveBeenCalledWith('#e91e63');
   });
 });
