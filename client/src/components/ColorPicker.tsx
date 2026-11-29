@@ -381,9 +381,6 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, id })
             <span style={{ fontWeight: 700, fontSize: '0.8125rem', color: 'var(--walnut)' }}>
               {activePanel === 'ADD' ? 'Add Custom Color' : 'Edit Selected Color'}
             </span>
-            <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-              Dragging preview does not save until confirmed
-            </span>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
