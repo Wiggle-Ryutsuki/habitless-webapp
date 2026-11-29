@@ -74,7 +74,7 @@ describe('Color Swatch Picker Component (UI-02)', () => {
 
     // Select color (#9c27b0) and confirm
     fireEvent.change(addInput, { target: { value: '#9c27b0' } });
-    const confirmBtn = screen.getByRole('button', { name: /add to palette/i });
+    const confirmBtn = screen.getByRole('button', { name: /save/i });
     fireEvent.click(confirmBtn);
 
     expect(handleChange).toHaveBeenCalledWith('#9c27b0');
@@ -111,7 +111,7 @@ describe('Color Swatch Picker Component (UI-02)', () => {
 
     // Edit selected color from #448aff to #e91e63 and confirm
     fireEvent.change(editInput, { target: { value: '#e91e63' } });
-    const saveBtn = screen.getByRole('button', { name: /save changes/i });
+    const saveBtn = screen.getByRole('button', { name: /save/i });
     fireEvent.click(saveBtn);
 
     expect(handleChange).toHaveBeenCalledWith('#e91e63');

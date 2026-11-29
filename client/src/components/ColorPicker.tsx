@@ -47,8 +47,23 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, id })
   const [activePanel, setActivePanel] = useState<'ADD' | 'EDIT' | null>(null);
   const [draftHex, setDraftHex] = useState<string>('#9c27b0');
   const [hexInputError, setHexInputError] = useState<string | null>(null);
+  const colorInputRef = useRef<HTMLInputElement>(null);
 
   const normalizedValue = value ? value.toLowerCase() : DEFAULT_HABIT_COLORS[0].hex.toLowerCase();
+
+  const triggerColorPicker = () => {
+    if (colorInputRef.current) {
+      if ('showPicker' in HTMLInputElement.prototype) {
+        try {
+          colorInputRef.current.showPicker();
+          return;
+        } catch {
+          // Fall back to click
+        }
+      }
+      colorInputRef.current.click();
+    }
+  };
 
   // If initial or incoming value is not in current palette, but is valid, add it if capacity permits
   useEffect(() => {
@@ -99,12 +114,14 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, id })
     setDraftHex('#9c27b0');
     setHexInputError(null);
     setActivePanel('ADD');
+    triggerColorPicker();
   };
 
   const openEditPanel = () => {
     setDraftHex(normalizedValue);
     setHexInputError(null);
     setActivePanel('EDIT');
+    triggerColorPicker();
   };
 
   const closePanel = () => {
@@ -360,141 +377,111 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, id })
         ) : null}
       </div>
 
-      {/* Confirmation & Preview Popover Panel (Prevents Drag Spamming on Windows) */}
+      {/* Hidden Native Color Picker Input (Triggered automatically on click) */}
+      <input
+        ref={colorInputRef}
+        id={`${id || 'color-picker'}-native-input`}
+        type="color"
+        aria-label={activePanel === 'ADD' ? 'Custom color picker input' : 'Edit selected color input'}
+        value={/^#[0-9a-fA-F]{6}$/i.test(draftHex) ? draftHex : '#9c27b0'}
+        onChange={(e) => handleDraftHexChange(e.target.value)}
+        style={{
+          position: 'absolute',
+          opacity: 0,
+          width: '1px',
+          height: '1px',
+          pointerEvents: 'none',
+        }}
+      />
+
+      {/* Confirmation & Save / Cancel Bar */}
       {activePanel && (
         <div
           role="dialog"
           aria-label={activePanel === 'ADD' ? 'Add Custom Color Dialog' : 'Edit Color Dialog'}
           style={{
-            marginTop: '0.75rem',
-            padding: '12px 16px',
+            marginTop: '0.625rem',
+            padding: '8px 12px',
             backgroundColor: '#ffffff',
             border: '1px solid var(--papaya-whip)',
             borderRadius: '8px',
-            boxShadow: '0 4px 12px rgba(114, 67, 25, 0.1)',
-            display: 'flex',
-            flexDirection: 'column',
+            boxShadow: '0 2px 8px rgba(114, 67, 25, 0.08)',
+            display: 'inline-flex',
+            alignItems: 'center',
             gap: '10px',
+            flexWrap: 'wrap',
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontWeight: 700, fontSize: '0.8125rem', color: 'var(--walnut)' }}>
-              {activePanel === 'ADD' ? 'Add Custom Color' : 'Edit Selected Color'}
-            </span>
-          </div>
+          {/* Live Preview Circle */}
+          <button
+            type="button"
+            data-testid="color-preview-circle"
+            onClick={triggerColorPicker}
+            style={{
+              width: '28px',
+              height: '28px',
+              borderRadius: '50%',
+              backgroundColor: /^#[0-9a-fA-F]{6}$/i.test(draftHex) ? draftHex : '#9c27b0',
+              boxShadow: '0 2px 4px rgba(0,0,0,0.15)',
+              border: '2px solid #ffffff',
+              cursor: 'pointer',
+              padding: 0,
+              flexShrink: 0,
+            }}
+            title="Click to reopen color wheel"
+            aria-label="Current color preview, click to reopen color wheel"
+          />
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            {/* Live Preview Circle */}
-            <span
-              data-testid="color-preview-circle"
-              style={{
-                width: '32px',
-                height: '32px',
-                borderRadius: '50%',
-                backgroundColor: /^#[0-9a-fA-F]{6}$/i.test(draftHex) ? draftHex : '#cccccc',
-                boxShadow: '0 2px 4px rgba(0,0,0,0.15)',
-                border: '2px solid #ffffff',
-                flexShrink: 0,
-              }}
-              title="Live color preview"
-            />
+          <span
+            style={{
+              fontSize: '0.8125rem',
+              fontFamily: 'monospace',
+              fontWeight: 700,
+              color: 'var(--walnut)',
+            }}
+          >
+            {draftHex.toUpperCase()}
+          </span>
 
-            {/* Native Visual Color Picker (Updates draft preview only, never spams palette) */}
-            <label
-              htmlFor={`${id || 'color-picker'}-visual-input`}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                cursor: 'pointer',
-                backgroundColor: 'var(--papaya-whip)',
-                color: 'var(--walnut)',
-                padding: '6px 10px',
-                borderRadius: '6px',
-                fontSize: '0.75rem',
-                fontWeight: 600,
-              }}
-            >
-              🎨 Pick Wheel
-              <input
-                id={`${id || 'color-picker'}-visual-input`}
-                type="color"
-                aria-label={activePanel === 'ADD' ? 'Custom color picker input' : 'Edit selected color input'}
-                value={/^#[0-9a-fA-F]{6}$/i.test(draftHex) ? draftHex : '#9c27b0'}
-                onChange={(e) => handleDraftHexChange(e.target.value)}
-                style={{
-                  position: 'absolute',
-                  opacity: 0,
-                  width: '1px',
-                  height: '1px',
-                  pointerEvents: 'none',
-                }}
-              />
-            </label>
+          {/* Save Button */}
+          <button
+            type="button"
+            onClick={activePanel === 'ADD' ? handleConfirmAdd : handleConfirmEdit}
+            style={{
+              backgroundColor: 'var(--walnut)',
+              color: '#ffffff',
+              border: 'none',
+              padding: '6px 14px',
+              borderRadius: '6px',
+              fontSize: '0.75rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+              transition: 'background-color 0.15s ease',
+            }}
+          >
+            Save
+          </button>
 
-            {/* Manual Hex Input */}
-            <input
-              type="text"
-              aria-label="Hex color code input"
-              value={draftHex}
-              placeholder="#RRGGBB"
-              maxLength={7}
-              onChange={(e) => handleDraftHexChange(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  if (activePanel === 'ADD') handleConfirmAdd();
-                  else handleConfirmEdit();
-                }
-              }}
-              style={{
-                width: '90px',
-                padding: '5px 8px',
-                borderRadius: '6px',
-                border: hexInputError ? '1px solid var(--light-coral)' : '1px solid #ccc',
-                fontSize: '0.8125rem',
-                fontFamily: 'monospace',
-                textTransform: 'uppercase',
-              }}
-            />
-
-            {/* Confirmation Buttons */}
-            <button
-              type="button"
-              onClick={activePanel === 'ADD' ? handleConfirmAdd : handleConfirmEdit}
-              style={{
-                backgroundColor: 'var(--walnut)',
-                color: '#ffffff',
-                border: 'none',
-                padding: '6px 12px',
-                borderRadius: '6px',
-                fontSize: '0.75rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              {activePanel === 'ADD' ? 'Add to Palette' : 'Save Changes'}
-            </button>
-
-            <button
-              type="button"
-              onClick={closePanel}
-              style={{
-                backgroundColor: 'transparent',
-                color: 'var(--color-text-muted)',
-                border: '1px solid #ccc',
-                padding: '5px 10px',
-                borderRadius: '6px',
-                fontSize: '0.75rem',
-                cursor: 'pointer',
-              }}
-            >
-              Cancel
-            </button>
-          </div>
+          {/* Cancel Button */}
+          <button
+            type="button"
+            onClick={closePanel}
+            style={{
+              backgroundColor: 'transparent',
+              color: 'var(--color-text-muted)',
+              border: '1px solid #ccc',
+              padding: '5px 12px',
+              borderRadius: '6px',
+              fontSize: '0.75rem',
+              cursor: 'pointer',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            Cancel
+          </button>
 
           {hexInputError && (
-            <div style={{ fontSize: '0.75rem', color: 'var(--light-coral)', fontWeight: 500 }}>
+            <div style={{ width: '100%', fontSize: '0.75rem', color: 'var(--light-coral)', fontWeight: 500 }}>
               {hexInputError}
             </div>
           )}
