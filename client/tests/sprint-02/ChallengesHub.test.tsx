@@ -358,4 +358,84 @@ describe('ChallengesHub & Challenge Info Modal (UI-S2-05)', () => {
     fireEvent.click(challengeBadge);
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
+
+  it('shows "Re-Join Challenge" only when participant previously unenrolled (status === LEFT), not after unpublished/republished', async () => {
+    const unenrolledChallenge: ChallengeItem = {
+      id: 10,
+      title: 'Unenrolled Yoga Flow',
+      description: 'Morning yoga routines.',
+      category: 'Health & Fitness',
+      startDate: '2026-11-01T00:00:00.000Z',
+      endDate: '2026-11-30T23:59:59.000Z',
+      status: 'PUBLISHED',
+      version: 1,
+      manager: { fullName: 'Coach Sarah' },
+      activitiesCount: 1,
+      enrollmentsCount: 10,
+      averageRating: 4.8,
+      ratingsCount: 5,
+      myEnrollment: {
+        status: 'LEFT',
+        enrolledAt: '2026-11-02T10:00:00.000Z',
+        leftAt: '2026-11-05T10:00:00.000Z',
+        hasUnresolvedEndedHabits: false,
+        updateAvailable: false,
+      },
+    };
+
+    const republishedChallenge: ChallengeItem = {
+      id: 11,
+      title: 'Republished Meditation Sprint',
+      description: 'Standardized mindfulness.',
+      category: 'Mindfulness',
+      startDate: '2026-11-01T00:00:00.000Z',
+      endDate: '2026-11-30T23:59:59.000Z',
+      status: 'PUBLISHED',
+      version: 2,
+      manager: { fullName: 'Dr. Jane' },
+      activitiesCount: 1,
+      enrollmentsCount: 12,
+      averageRating: 4.5,
+      ratingsCount: 3,
+      myEnrollment: {
+        status: 'ACTIVE',
+        enrolledAt: '2026-11-02T10:00:00.000Z',
+        hasUnresolvedEndedHabits: false,
+        updateAvailable: true,
+      },
+    };
+
+    vi.spyOn(ChallengesService, 'fetchChallenges').mockResolvedValue([
+      unenrolledChallenge,
+      republishedChallenge,
+    ]);
+
+    render(
+      <MemoryRouter>
+        <ChallengesHubPage />
+      </MemoryRouter>
+    );
+
+    // 1. Unenrolled challenge card renders "Re-Join Challenge"
+    const rejoinBtn = await screen.findByRole('button', { name: /View details for Unenrolled Yoga Flow/i });
+    expect(rejoinBtn).toHaveTextContent('Re-Join Challenge');
+
+    // 2. Republished challenge with active enrollment renders "Enrolled — View Details", NOT "Re-Join Challenge"
+    const enrolledBtn = screen.getByRole('button', { name: /View details for Republished Meditation Sprint/i });
+    expect(enrolledBtn).toHaveTextContent('Enrolled — View Details');
+    expect(enrolledBtn).not.toHaveTextContent('Re-Join Challenge');
+
+    // 3. Opening unenrolled challenge modal shows Re-Join Challenge button
+    vi.spyOn(ChallengesService, 'fetchPublicChallenge').mockResolvedValue({
+      ...unenrolledChallenge,
+      myRating: null,
+      activities: [],
+      comments: [],
+    });
+
+    fireEvent.click(rejoinBtn);
+    const dialog = await screen.findByRole('dialog');
+    const modalRejoinBtn = within(dialog).getByRole('button', { name: 'Re-Join Challenge' });
+    expect(modalRejoinBtn).toBeInTheDocument();
+  });
 });

@@ -23,7 +23,7 @@ test.describe('Feature 2 & 3: Participant Complete Tracking Journey (E2E-01)', (
     await expect(page.getByRole('heading', { level: 2, name: /202/i })).toBeVisible();
 
     // 5. Create a habit with fixed color
-    await page.getByRole('button', { name: /\+ new habit/i }).click();
+    await page.getByRole('button', { name: /\+ new habit/i }).first().click();
     await page.getByLabel(/habit name/i).fill('Hydration 2L');
     await page.getByLabel(/target count/i).fill('20');
     await page.getByRole('button', { name: /save habit/i }).click();

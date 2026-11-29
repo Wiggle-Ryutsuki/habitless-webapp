@@ -1,9 +1,13 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate, useInRouterContext } from 'react-router-dom';
 import {
   ChallengeProgram,
   CreateProgramPayload,
+  PublicChallenge,
 } from '../types/challenge.types.js';
 import { FrequencyType } from '../types/habit.js';
+import { AuthContext } from '../context/AuthContext.js';
+import { ChallengeInvitationCard } from './ChallengeInvitationCard.js';
 import {
   DayOfWeekSelector,
   deriveFrequencyType,
@@ -18,6 +22,7 @@ import {
 } from './CategorySelector.js';
 import {
   fetchManagerPrograms,
+  fetchManagerProgram,
   createProgram,
   updateProgram,
   deployProgram,
@@ -46,7 +51,22 @@ interface ConfirmDialogState {
   onCancel?: () => void;
 }
 
+function useSafeNavigate() {
+  const inRouter = useInRouterContext();
+  if (inRouter) {
+    return useNavigate();
+  }
+  return (to: any, options?: any) => {
+    if (typeof window !== 'undefined') {
+      window.history.pushState(options?.state || {}, '', to);
+    }
+  };
+}
+
 export const ProgramBuilder: React.FC = () => {
+  const navigate = useSafeNavigate();
+  const auth = React.useContext(AuthContext);
+  const user = auth?.user;
   const [programs, setPrograms] = useState<ChallengeProgram[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [submitting, setSubmitting] = useState<boolean>(false);
@@ -56,10 +76,11 @@ export const ProgramBuilder: React.FC = () => {
   const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<React.ReactNode | null>(null);
 
   // Modal Dialog State
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [modalTab, setModalTab] = useState<'EDIT' | 'PREVIEW'>('EDIT');
   const [editingProgramId, setEditingProgramId] = useState<number | null>(null);
   const [isPreviouslyPublished, setIsPreviouslyPublished] = useState<boolean>(false);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
@@ -86,7 +107,7 @@ export const ProgramBuilder: React.FC = () => {
     loadPrograms();
   }, []);
 
-  const showToast = (msg: string) => {
+  const showToast = (msg: React.ReactNode) => {
     setToastMessage(msg);
     setTimeout(() => {
       setToastMessage(null);
@@ -127,34 +148,45 @@ export const ProgramBuilder: React.FC = () => {
     ]);
     setFieldErrors({});
     setErrorMessage(null);
+    setModalTab('EDIT');
     setIsModalOpen(true);
   };
 
-  const handleEditDraft = (prog: ChallengeProgram) => {
-    setEditingProgramId(prog.id);
-    setIsPreviouslyPublished(Boolean(prog.previouslyPublished));
-    const initialCategory = getInitialCategoryState(prog.category, false);
-    setTitle(prog.title);
+  const handleEditDraft = async (prog: ChallengeProgram) => {
+    let programData = prog;
+    if (!prog.activities || prog.activities.length === 0) {
+      try {
+        programData = await fetchManagerProgram(prog.id);
+      } catch (err) {
+        console.error('Failed to fetch program activities for edit:', err);
+        programData = prog;
+      }
+    }
+
+    setEditingProgramId(programData.id);
+    setIsPreviouslyPublished(Boolean(programData.previouslyPublished));
+    const initialCategory = getInitialCategoryState(programData.category, false);
+    setTitle(programData.title);
     setSelectedCategoryOption(initialCategory.selectedOption);
     setCustomCategory(initialCategory.customValue);
-    setDescription(prog.description || '');
-    const initialDays = prog.durationDays || (prog.startDate && prog.endDate
-      ? Math.max(1, Math.round((new Date(prog.endDate).getTime() - new Date(prog.startDate).getTime()) / (1000 * 60 * 60 * 24)) + 1)
+    setDescription(programData.description || '');
+    const initialDays = programData.durationDays || (programData.startDate && programData.endDate
+      ? Math.max(1, Math.round((new Date(programData.endDate).getTime() - new Date(programData.startDate).getTime()) / (1000 * 60 * 60 * 24)) + 1)
       : 30);
     setDurationDays(initialDays);
-    setStartDate(prog.startDate ? prog.startDate.split('T')[0] : '');
-    setEndDate(prog.endDate ? prog.endDate.split('T')[0] : '');
+    setStartDate(programData.startDate ? programData.startDate.split('T')[0] : '');
+    setEndDate(programData.endDate ? programData.endDate.split('T')[0] : '');
 
-    if (prog.activities && prog.activities.length > 0) {
+    if (programData.activities && programData.activities.length > 0) {
       setActivities(
-        prog.activities.map((a) => {
+        programData.activities.map((a) => {
           const days = getInitialDaysOfWeek(a.frequency, a.daysOfWeek);
           return {
             title: a.title,
             description: a.description || '',
             frequency: a.frequency || deriveFrequencyType(days),
             daysOfWeek: days,
-            targetCount: a.targetCount,
+            targetCount: a.targetCount || 1,
           };
         })
       );
@@ -171,6 +203,7 @@ export const ProgramBuilder: React.FC = () => {
     }
     setFieldErrors({});
     setErrorMessage(null);
+    setModalTab('EDIT');
     setIsModalOpen(true);
   };
 
@@ -179,6 +212,7 @@ export const ProgramBuilder: React.FC = () => {
     setEditingProgramId(null);
     setIsPreviouslyPublished(false);
     setFieldErrors({});
+    setModalTab('EDIT');
   };
 
   const handleAddActivity = () => {
@@ -370,7 +404,22 @@ export const ProgramBuilder: React.FC = () => {
       }
 
       const deployed = await deployProgram(progId);
-      showToast(`Challenge published! Public invite link: ${deployed.inviteUrl}`);
+      showToast(
+        <span>
+          Challenge published! Public invite link:{' '}
+          <code
+            data-testid="public-invite-link"
+            style={{
+              backgroundColor: 'rgba(255,255,255,0.2)',
+              padding: '2px 6px',
+              borderRadius: '4px',
+              fontSize: '0.875rem',
+            }}
+          >
+            {deployed.inviteUrl}
+          </code>
+        </span>
+      );
       closeModal();
       await loadPrograms();
     } catch (err: any) {
@@ -470,7 +519,22 @@ export const ProgramBuilder: React.FC = () => {
     try {
       setDeployingId(progId);
       const res = await deployProgram(progId);
-      showToast(`Challenge published! Public link: ${res.inviteUrl}`);
+      showToast(
+        <span>
+          Challenge published! Public link:{' '}
+          <code
+            data-testid="public-invite-link"
+            style={{
+              backgroundColor: 'rgba(255,255,255,0.2)',
+              padding: '2px 6px',
+              borderRadius: '4px',
+              fontSize: '0.875rem',
+            }}
+          >
+            {res.inviteUrl}
+          </code>
+        </span>
+      );
       await loadPrograms();
     } catch (err: any) {
       setErrorMessage(err.message || 'Failed to deploy challenge.');
@@ -653,7 +717,6 @@ export const ProgramBuilder: React.FC = () => {
                   <th style={{ padding: '12px 16px', fontWeight: 700 }}>Duration</th>
                   <th style={{ padding: '12px 16px', fontWeight: 700 }}>Activities</th>
                   <th style={{ padding: '12px 16px', fontWeight: 700 }}>Status</th>
-                  <th style={{ padding: '12px 16px', fontWeight: 700 }}>Public Link</th>
                   <th style={{ padding: '12px 16px', fontWeight: 700, textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
@@ -769,46 +832,33 @@ export const ProgramBuilder: React.FC = () => {
                         </div>
                       </td>
 
-                      {/* Public Link */}
-                      <td style={{ padding: '14px 16px', verticalAlign: 'middle' }}>
-                        {isPublished ? (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <code
-                              style={{
-                                fontSize: '0.75rem',
-                                backgroundColor: 'var(--papaya-whip)',
-                                color: 'var(--walnut)',
-                                padding: '3px 6px',
-                                borderRadius: '4px',
-                              }}
-                            >
-                              /challenges/{prog.id}
-                            </code>
-                            <button
-                              type="button"
-                              onClick={() => handleCopyLink(`/challenges/${prog.id}`)}
-                              style={{
-                                backgroundColor: 'transparent',
-                                border: '1px solid var(--walnut)',
-                                color: 'var(--walnut)',
-                                padding: '2px 8px',
-                                borderRadius: '4px',
-                                fontSize: '0.6875rem',
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                              }}
-                            >
-                              Copy Link
-                            </button>
-                          </div>
-                        ) : (
-                          <span style={{ color: 'var(--color-text-muted)', fontSize: '0.8125rem' }}>—</span>
-                        )}
-                      </td>
-
                       {/* Actions */}
                       <td style={{ padding: '14px 16px', verticalAlign: 'middle', textAlign: 'right', whiteSpace: 'nowrap' }}>
                         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', alignItems: 'center' }}>
+                          <button
+                            type="button"
+                            data-testid={`view-program-btn-${prog.id}`}
+                            onClick={() => navigate(`/manager/challenges/${prog.id}?from=programs`, { state: { from: 'programs' } })}
+                            style={{
+                              backgroundColor: 'transparent',
+                              border: '1px solid var(--walnut)',
+                              color: 'var(--walnut)',
+                              padding: '5px 12px',
+                              borderRadius: '6px',
+                              fontWeight: 600,
+                              fontSize: '0.75rem',
+                              cursor: 'pointer',
+                              transition: 'all 0.15s ease',
+                            }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.backgroundColor = 'var(--papaya-whip)';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.backgroundColor = 'transparent';
+                            }}
+                          >
+                            View
+                          </button>
                           {isDraft && (
                             <>
                               <button
@@ -868,6 +918,45 @@ export const ProgramBuilder: React.FC = () => {
 
                           {isPublished && (
                             <>
+                              <button
+                                type="button"
+                                data-testid={`copy-link-btn-${prog.id}`}
+                                data-invite-url={`/challenges/${prog.id}`}
+                                onClick={() => handleCopyLink(`/challenges/${prog.id}`)}
+                                title="Copy invitation link"
+                                style={{
+                                  backgroundColor: 'transparent',
+                                  border: '1px solid var(--walnut)',
+                                  color: 'var(--walnut)',
+                                  padding: '5px 10px',
+                                  borderRadius: '6px',
+                                  fontWeight: 600,
+                                  fontSize: '0.75rem',
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                }}
+                              >
+                                <svg
+                                  width="13"
+                                  height="13"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2.2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  aria-hidden="true"
+                                >
+                                  <circle cx="18" cy="5" r="3" />
+                                  <circle cx="6" cy="12" r="3" />
+                                  <circle cx="18" cy="19" r="3" />
+                                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                                </svg>
+                                <span>Copy Link</span>
+                              </button>
                               <button
                                 type="button"
                                 disabled={unpublishingId === prog.id}
@@ -947,7 +1036,7 @@ export const ProgramBuilder: React.FC = () => {
               backgroundColor: '#ffffff',
               borderRadius: '14px',
               width: '100%',
-              maxWidth: '580px',
+              maxWidth: modalTab === 'PREVIEW' ? '760px' : '580px',
               maxHeight: '90vh',
               overflowY: 'auto',
               boxShadow: '0 12px 36px rgba(114, 67, 25, 0.25)',
@@ -980,6 +1069,100 @@ export const ProgramBuilder: React.FC = () => {
               </button>
             </div>
 
+            {/* Segmented Edit | Preview Tabs */}
+            <div
+              role="tablist"
+              aria-label="Challenge Editor Modes"
+              style={{
+                display: 'flex',
+                borderBottom: '2px solid var(--papaya-whip)',
+                marginBottom: '4px',
+              }}
+            >
+              <button
+                type="button"
+                role="tab"
+                id="tab-edit"
+                aria-selected={modalTab === 'EDIT'}
+                onClick={() => setModalTab('EDIT')}
+                style={{
+                  flex: 1,
+                  padding: '10px 16px',
+                  fontWeight: modalTab === 'EDIT' ? 700 : 500,
+                  color: modalTab === 'EDIT' ? 'var(--walnut)' : 'var(--color-text-muted)',
+                  borderBottom: modalTab === 'EDIT' ? '3px solid var(--walnut)' : '3px solid transparent',
+                  background: 'none',
+                  borderTop: 'none',
+                  borderLeft: 'none',
+                  borderRight: 'none',
+                  cursor: 'pointer',
+                  fontSize: '0.9375rem',
+                  marginBottom: '-2px',
+                }}
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-preview"
+                aria-selected={modalTab === 'PREVIEW'}
+                onClick={() => setModalTab('PREVIEW')}
+                style={{
+                  flex: 1,
+                  padding: '10px 16px',
+                  fontWeight: modalTab === 'PREVIEW' ? 700 : 500,
+                  color: modalTab === 'PREVIEW' ? 'var(--walnut)' : 'var(--color-text-muted)',
+                  borderBottom: modalTab === 'PREVIEW' ? '3px solid var(--walnut)' : '3px solid transparent',
+                  background: 'none',
+                  borderTop: 'none',
+                  borderLeft: 'none',
+                  borderRight: 'none',
+                  cursor: 'pointer',
+                  fontSize: '0.9375rem',
+                  marginBottom: '-2px',
+                }}
+              >
+                Preview
+              </button>
+            </div>
+
+            {modalTab === 'PREVIEW' ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <ChallengeInvitationCard
+                  challenge={{
+                    id: editingProgramId || 0,
+                    title: title.trim() || 'Untitled Challenge',
+                    description: description.trim() || null,
+                    category: resolveCategoryValue(selectedCategoryOption, customCategory) || HABIT_CATEGORY_PRESETS[0],
+                    durationDays: Number(durationDays) || 30,
+                    startDate: startDate || new Date().toISOString(),
+                    endDate: endDate || new Date(Date.now() + 29 * 86400000).toISOString(),
+                    status: 'PUBLISHED',
+                    version: 1,
+                    manager: {
+                      fullName: user?.fullName || 'Program Manager',
+                    },
+                    activitiesCount: activities.length,
+                    enrollmentsCount: 0,
+                    averageRating: 0,
+                    ratingsCount: 0,
+                    myEnrollment: null,
+                    activities: activities.map((a, idx) => ({
+                      id: idx + 1,
+                      title: a.title.trim() || `Activity ${idx + 1}`,
+                      description: a.description.trim() || null,
+                      frequency: a.frequency,
+                      daysOfWeek: a.daysOfWeek,
+                      targetCount: a.targetCount || 1,
+                    })),
+                    comments: [],
+                  }}
+                  previewMode={true}
+                />
+              </div>
+            ) : (
+              <>
             {isPreviouslyPublished && (
               <div
                 role="note"
@@ -1456,6 +1639,8 @@ export const ProgramBuilder: React.FC = () => {
                 </button>
               </div>
             </form>
+            </>
+            )}
           </div>
         </div>
       )}

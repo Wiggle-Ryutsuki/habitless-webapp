@@ -114,6 +114,7 @@ export async function listChallenges(req: Request, res: Response, next: NextFunc
                 currentDay: countdown?.currentDay ?? 1,
                 daysRemaining: countdown?.daysRemaining ?? durationDays,
                 isCompleted: countdown?.isCompleted ?? false,
+                hasUnresolvedEndedHabits: hasEndedHabit,
               }
             : null,
           _hasEndedHabit: hasEndedHabit,
