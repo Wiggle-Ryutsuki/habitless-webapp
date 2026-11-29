@@ -133,14 +133,14 @@ describe('Feature 5 Habit Category & Palette API (API-S2-01)', () => {
     expect(nonStringRes.body.error.code).toBe('INVALID_HABIT_CATEGORY');
   });
 
-  it('preserves Sprint 1 palette allowlist (rejects #9c27b0 with 422 INVALID_HABIT_COLOR)', async () => {
+  it('rejects malformed colorHex with 422 INVALID_HABIT_COLOR', async () => {
     const res = await request(app)
       .post('/api/habits')
       .set('Authorization', `Bearer ${participant1Token}`)
       .send({
         title: 'Non-Palette Color Habit',
         category: 'Mindfulness',
-        colorHex: '#9c27b0',
+        colorHex: '#nothex',
         frequency: 'DAILY',
       });
 

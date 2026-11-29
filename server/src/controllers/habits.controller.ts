@@ -93,12 +93,12 @@ export async function createHabit(req: Request, res: Response, next: NextFunctio
     // 2b. Category Validation & Normalization
     const normalizedCategory = normalizeHabitCategory(category);
 
-    // 3. Color Validation (8 fixed habit colors)
+    // 3. Color Validation (valid 6-char or 8-char hex)
     if (!colorHex || !isValidHabitColor(colorHex)) {
       throw new AppError(
         422,
         'INVALID_HABIT_COLOR',
-        'Color must be one of the 8 fixed habit palette colors: #448aff (Blue Energy), #1565c0 (Ocean Deep), #009688 (Verdigris), #8bc34a (Yellow Green), #ffc107 (Amber Gold), #ff9800 (Amber Glow), #f44336 (Cinnabar), #ad1457 (Cherry Rose).'
+        'Color must be a valid 6-character hex color code (e.g., #448aff, #9c27b0).'
       );
     }
     const normalizedColor = normalizeHabitColor(colorHex);
@@ -263,7 +263,7 @@ export async function updateHabit(req: Request, res: Response, next: NextFunctio
         throw new AppError(
           422,
           'INVALID_HABIT_COLOR',
-          'Color must be one of the 8 fixed habit palette colors: #448aff (Blue Energy), #1565c0 (Ocean Deep), #009688 (Verdigris), #8bc34a (Yellow Green), #ffc107 (Amber Gold), #ff9800 (Amber Glow), #f44336 (Cinnabar), #ad1457 (Cherry Rose).'
+          'Color must be a valid 6-character hex color code (e.g., #448aff, #9c27b0).'
         );
       }
       dataToUpdate.colorHex = normalizeHabitColor(colorHex);

@@ -36,9 +36,9 @@ describe('Feature 5 Category Selection & Preserved 8-Color Palette (UI-S2-02)', 
       <NewHabitModal isOpen={true} onClose={vi.fn()} onHabitCreated={vi.fn()} />
     );
 
-    // Sprint 1 8 fixed swatches preserved (no 9th custom circle or color wheel)
+    // Under Lab 7 (FR-05-REV), ColorPicker defaults to 8 swatches and displays palette counter
     expect(screen.getAllByRole('radio')).toHaveLength(8);
-    expect(screen.queryByLabelText(/custom color/i)).not.toBeInTheDocument();
+    expect(screen.getByTestId('palette-counter')).toHaveTextContent(/8\/16 colors/i);
 
     const select = screen.getByLabelText('Category') as HTMLSelectElement;
     expect(select.value).toBe('');
