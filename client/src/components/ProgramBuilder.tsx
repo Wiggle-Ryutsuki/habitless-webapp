@@ -76,7 +76,7 @@ export const ProgramBuilder: React.FC = () => {
   const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<React.ReactNode | null>(null);
 
   // Modal Dialog State
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -107,7 +107,7 @@ export const ProgramBuilder: React.FC = () => {
     loadPrograms();
   }, []);
 
-  const showToast = (msg: string) => {
+  const showToast = (msg: React.ReactNode) => {
     setToastMessage(msg);
     setTimeout(() => {
       setToastMessage(null);
@@ -404,7 +404,22 @@ export const ProgramBuilder: React.FC = () => {
       }
 
       const deployed = await deployProgram(progId);
-      showToast(`Challenge published! Public invite link: ${deployed.inviteUrl}`);
+      showToast(
+        <span>
+          Challenge published! Public invite link:{' '}
+          <code
+            data-testid="public-invite-link"
+            style={{
+              backgroundColor: 'rgba(255,255,255,0.2)',
+              padding: '2px 6px',
+              borderRadius: '4px',
+              fontSize: '0.875rem',
+            }}
+          >
+            {deployed.inviteUrl}
+          </code>
+        </span>
+      );
       closeModal();
       await loadPrograms();
     } catch (err: any) {
@@ -504,7 +519,22 @@ export const ProgramBuilder: React.FC = () => {
     try {
       setDeployingId(progId);
       const res = await deployProgram(progId);
-      showToast(`Challenge published! Public link: ${res.inviteUrl}`);
+      showToast(
+        <span>
+          Challenge published! Public link:{' '}
+          <code
+            data-testid="public-invite-link"
+            style={{
+              backgroundColor: 'rgba(255,255,255,0.2)',
+              padding: '2px 6px',
+              borderRadius: '4px',
+              fontSize: '0.875rem',
+            }}
+          >
+            {res.inviteUrl}
+          </code>
+        </span>
+      );
       await loadPrograms();
     } catch (err: any) {
       setErrorMessage(err.message || 'Failed to deploy challenge.');
@@ -890,6 +920,8 @@ export const ProgramBuilder: React.FC = () => {
                             <>
                               <button
                                 type="button"
+                                data-testid={`copy-link-btn-${prog.id}`}
+                                data-invite-url={`/challenges/${prog.id}`}
                                 onClick={() => handleCopyLink(`/challenges/${prog.id}`)}
                                 title="Copy invitation link"
                                 style={{
