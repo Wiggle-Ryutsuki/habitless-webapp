@@ -5,8 +5,14 @@ import { LoginPage } from './pages/LoginPage.js';
 import { RegisterPage } from './pages/RegisterPage.js';
 import { DashboardPage } from './pages/DashboardPage.js';
 import { HabitCalendarPage } from './pages/HabitCalendarPage.js';
+import { HabitsDirectoryPage } from './pages/HabitsDirectoryPage.js';
+import { HabitStatsPage } from './pages/HabitStatsPage.js';
 import { ManagerPage } from './pages/ManagerPage.js';
+import { ManagerDashboardPage } from './pages/ManagerDashboardPage.js';
+import { ManagerDirectoryPage } from './pages/ManagerDirectoryPage.js';
+import { ManagerChallengeDetailPage } from './pages/ManagerChallengeDetailPage.js';
 import { ChallengeInvitationPage } from './pages/ChallengeInvitationPage.js';
+import { ChallengesHubPage } from './pages/ChallengesHubPage.js';
 import { ProtectedRoute } from './components/ProtectedRoute.js';
 
 export const App: React.FC = () => {
@@ -37,10 +43,64 @@ export const App: React.FC = () => {
           />
 
           <Route
+            path="/habits"
+            element={
+              <ProtectedRoute allowedRoles={['PARTICIPANT']}>
+                <HabitsDirectoryPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/habits/:id/stats"
+            element={
+              <ProtectedRoute allowedRoles={['PARTICIPANT']}>
+                <HabitStatsPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/challenges"
+            element={
+              <ProtectedRoute allowedRoles={['PARTICIPANT']}>
+                <ChallengesHubPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
             path="/manager"
             element={
               <ProtectedRoute allowedRoles={['PROGRAM_MANAGER']}>
                 <ManagerPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/manager/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['PROGRAM_MANAGER']}>
+                <ManagerDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/manager/challenges"
+            element={
+              <ProtectedRoute allowedRoles={['PROGRAM_MANAGER']}>
+                <ManagerDirectoryPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/manager/challenges/:id"
+            element={
+              <ProtectedRoute allowedRoles={['PROGRAM_MANAGER']}>
+                <ManagerChallengeDetailPage />
               </ProtectedRoute>
             }
           />

@@ -7,9 +7,10 @@ import { getFrequencyLabel, DAYS_OF_WEEK } from './DayOfWeekSelector.js';
 
 interface ChallengeInvitationCardProps {
   challenge: PublicChallenge;
+  previewMode?: boolean;
 }
 
-export const ChallengeInvitationCard: React.FC<ChallengeInvitationCardProps> = ({ challenge }) => {
+export const ChallengeInvitationCard: React.FC<ChallengeInvitationCardProps> = ({ challenge, previewMode = false }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [joining, setJoining] = useState<boolean>(false);
@@ -57,10 +58,11 @@ export const ChallengeInvitationCard: React.FC<ChallengeInvitationCardProps> = (
     return diff > 0 ? diff : 1;
   };
 
-  const daysCount = calculateDays(challenge.startDate, challenge.endDate);
+  const daysCount = challenge.durationDays || calculateDays(challenge.startDate, challenge.endDate);
 
   return (
     <div
+      data-testid="challenge-invitation-card"
       style={{
         maxWidth: '720px',
         margin: '2rem auto',
@@ -71,6 +73,27 @@ export const ChallengeInvitationCard: React.FC<ChallengeInvitationCardProps> = (
         overflow: 'hidden',
       }}
     >
+      {previewMode && (
+        <div
+          data-testid="preview-mode-banner"
+          style={{
+            backgroundColor: '#fff3cd',
+            color: '#856404',
+            padding: '10px 16px',
+            borderBottom: '1px solid #ffeeba',
+            fontSize: '0.875rem',
+            fontWeight: 600,
+            textAlign: 'center',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '8px',
+          }}
+        >
+          <span>👁️</span>
+          <span>Preview Mode — Participant View</span>
+        </div>
+      )}
       {/* Header Banner */}
       <div
         style={{
@@ -126,10 +149,13 @@ export const ChallengeInvitationCard: React.FC<ChallengeInvitationCardProps> = (
             gap: '0.5rem',
           }}
         >
-          <span>
-            📅 Duration: {challenge.startDate.split('T')[0]} to {challenge.endDate.split('T')[0]}
-          </span>
-          <span style={{ backgroundColor: '#fff', padding: '2px 8px', borderRadius: '6px', fontSize: '0.8125rem' }}>
+          <div>
+            <span>⏱️ Challenge Period: <strong>{daysCount} Days</strong></span>
+            <div style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--color-text-muted)', marginTop: '2px' }}>
+              Counts down from the date you accept the challenge
+            </div>
+          </div>
+          <span style={{ backgroundColor: '#fff', padding: '4px 10px', borderRadius: '6px', fontSize: '0.8125rem', fontWeight: 700 }}>
             {daysCount} Days
           </span>
         </div>
@@ -257,7 +283,27 @@ export const ChallengeInvitationCard: React.FC<ChallengeInvitationCardProps> = (
 
         {/* Action Button Area */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {!user ? (
+          {previewMode ? (
+            <button
+              type="button"
+              disabled
+              data-testid="preview-mode-join-disabled"
+              style={{
+                width: '100%',
+                backgroundColor: 'var(--papaya-whip)',
+                color: 'var(--walnut)',
+                border: '1px solid #d4be93',
+                padding: '14px 20px',
+                borderRadius: '8px',
+                fontWeight: 700,
+                fontSize: '1rem',
+                cursor: 'not-allowed',
+                opacity: 0.85,
+              }}
+            >
+              Preview Mode (Enrollment Disabled)
+            </button>
+          ) : !user ? (
             <button
               type="button"
               onClick={handleJoin}
