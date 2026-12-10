@@ -54,6 +54,7 @@ model User {
   managedPrograms ChallengeProgram[]  @relation("ManagerPrograms")
   ratings         ChallengeRating[]
   comments        ChallengeComment[]
+  moodEntries     MoodEntry[]
 
   @@map("users")
 }
@@ -214,4 +215,20 @@ model ChallengeComment {
   @@index([programId, createdAt])
   @@index([parentCommentId])
   @@map("challenge_comments")
+}
+
+model MoodEntry {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entryDate DateTime @db.Date
+  moodEmoji String   @db.VarChar(32)
+  moodLabel String?  @db.VarChar(60)
+  note      String   @default("") @db.VarChar(300)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, entryDate])
+  @@index([userId, entryDate])
+  @@map("mood_entries")
 }
