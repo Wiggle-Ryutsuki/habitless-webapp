@@ -64,12 +64,14 @@ Desktop navigation and mobile drawer display:
   * **Past & Current Unlogged Days**: Display day number and an interactive `+` slot (`aria-label="Log mood for YYYY-MM-DD"`).
   * **Logged Days**: Display day number, chosen face mood emoji (default preset or any face-library emoji), and mood label pill/tooltip (`aria-label="YYYY-MM-DD: 😊 Happy"`).
   * **Future Dates (`> today`)**: Rendered in muted disabled styling (`disabled`, `aria-disabled="true"`) preventing modal creation.
-* **Mood Entry Modal (`MoodEntryModal.tsx`)**:
+* **Mood Entry View Card & Modal (`MoodEntryModal.tsx`)**:
+  * **Read-Only View Card (logged dates)**: Clicking a logged date opens a read-only View Card displaying stored `moodEmoji`, `moodLabel`, and `Daily Reflection` (or `"No reflection note recorded."` when empty), with **Edit** (transitions to edit form), **Delete Entry** (`DELETE /api/mood/:date` with confirmation), and top-right `×` close button.
   * **Emoji Picker (`role="radiogroup"`, `aria-label="Select mood emoji"`)**:
     * **Default 7 Quick-Select Presets**: Immediately renders the 7 core quick-select buttons with emoji + label (`😊 Happy`, `😌 Calm`, `🤩 Excited`, `😐 Neutral`, `😴 Tired`, `😔 Sad`, `😤 Stressed`).
-    * **Full Face-Only Emoji Library**: Includes an expandable **"More Face Emojis"** toggle (with optional keyword filter, e.g., `"anxious"`, `"grateful"`, `"tear"`) revealing a scrollable grid of the full Unicode face/smiley emoji library (`44px × 44px` accessible targets; strictly filtered to face expressions—never objects, animals, food, or symbols). Selecting any face emoji highlights it in the active preview badge alongside its label.
-  * **Daily Reflection Entry**: Required `<textarea>` (`1–300` characters trimmed) with live character counter (`{note.length} / 300`).
-  * **Validation**: Blocks submit client-side if no emoji is selected or `note.trim().length === 0`, showing inline `role="alert"` errors.
+    * **Full Face-Only Emoji Library**: Includes an expandable **"More Face Emojis"** toggle (with optional keyword filter, e.g., `"anxious"`, `"fox"`, `"skull"`, `"tear"`) revealing a scrollable grid of all allowed face-only emojis (human/smiley faces, animal faces such as cat faces `😺`–`😾`, `🐶`, `🦊`, `🐻`, and skull faces `💀`/`☠️`, at `44px × 44px` accessible targets; strictly excluding hand/body gestures, objects, food, or symbols). Selecting any face emoji highlights it in the active preview badge alongside its label.
+  * **Emotion Name (Optional)**: Optional `<input type="text">` (`0–60` characters trimmed) defaulting to the selected emoji's canonical name when omitted/left blank.
+  * **Daily Reflection Entry**: Optional `<textarea>` labeled `"Daily Reflection (Optional)"` (`0–300` characters trimmed; empty/omitted saved as `""`) with live character counter (`{note.length} / 300`). *(Spec Amendment 2026-12-10: made optional vs. earlier draft so users can log an emoji without forced text.)*
+  * **Validation**: Blocks submit client-side if no emoji is selected or if `note.trim().length > 300`, showing inline `role="alert"` errors. Submitting with a selected emoji and an empty note is valid.
   * **Actions**: **Save Entry** (`PUT /api/mood/:date`), **Cancel**, and **Delete Entry** (`DELETE /api/mood/:date` with confirmation when editing an existing entry).
 
 ### `UI-S3-02`: One-Click CSV Export Control (`CsvExportModal.tsx`, `FR-S3-04`–`FR-S3-05`)

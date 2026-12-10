@@ -102,6 +102,18 @@ export const Header: React.FC = () => {
                 >
                   Challenges
                 </Link>
+                <Link
+                  to="/mood"
+                  style={{
+                    color: location.pathname === '/mood' ? 'var(--walnut)' : 'var(--color-text-muted)',
+                    padding: '0.5rem 0.75rem',
+                    borderRadius: '6px',
+                    fontSize: '0.9375rem',
+                    fontWeight: location.pathname === '/mood' ? 600 : 500,
+                  }}
+                >
+                  Mood Tracker
+                </Link>
               </>
             ) : (
               <>
@@ -303,6 +315,17 @@ export const Header: React.FC = () => {
                   >
                     Challenges
                   </Link>
+                  <Link
+                    to="/mood"
+                    onClick={() => setMobileMenuOpen(false)}
+                    style={{
+                      padding: '8px 0',
+                      fontWeight: location.pathname === '/mood' ? 600 : 500,
+                      color: location.pathname === '/mood' ? 'var(--walnut)' : 'var(--color-text-muted)',
+                    }}
+                  >
+                    Mood Tracker
+                  </Link>
                 </>
               ) : (
                 <>
@@ -363,7 +386,7 @@ export const Header: React.FC = () => {
 
       {/* Embedded Responsive Media Queries */}
       <style>{`
-        @media (max-width: 767px) {
+        @media (max-width: 991px) {
           .desktop-nav, .desktop-user-actions {
             display: none !important;
           }

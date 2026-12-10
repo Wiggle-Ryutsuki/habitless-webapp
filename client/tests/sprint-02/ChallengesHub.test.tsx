@@ -338,6 +338,8 @@ describe('ChallengesHub & Challenge Info Modal (UI-S2-05)', () => {
     render(
       <MemoryRouter>
         <CalendarMatrix
+          initialMonth={11}
+          initialYear={2026}
           onEditHabit={vi.fn()}
           onQuickViewHabit={vi.fn()}
         />

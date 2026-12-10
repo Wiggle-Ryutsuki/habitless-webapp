@@ -10,6 +10,7 @@ import habitsRoutes from './routes/habits.routes.js';
 import trackingRoutes from './routes/tracking.routes.js';
 import managerRoutes from './routes/manager.routes.js';
 import challengesRoutes from './routes/challenges.routes.js';
+import moodRoutes from './routes/mood.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 export const app = express();
@@ -31,6 +32,7 @@ app.use('/api/habits', habitsRoutes);
 app.use('/api/tracking', trackingRoutes);
 app.use('/api/manager', managerRoutes);
 app.use('/api/challenges', challengesRoutes);
+app.use('/api/mood', moodRoutes);
 
 // Static client serving for unified container (Cloud Run / production)
 const clientDistCandidates = [

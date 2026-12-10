@@ -46,7 +46,7 @@ All Sprint 1 and Sprint 2 conventions remain active (`api-spec.md`, Sec. 1):
 | `😔` | `Sad` |
 | `😤` | `Stressed` |
 
-* **Extended Face-Only Emoji Library**: In addition to the 7 defaults, the API accepts **any single Unicode face/smiley expression emoji** from the canonical face-emoji catalog (`U+1F600–U+1F64F` Emoticons, supplemental face emojis `U+1F910–U+1F92F`, `U+1F970–U+1F97A`, `U+1FAE0–U+1FAE8`, `☺`/`☹`, and face ZWJ sequences such as `😮‍💨`, `😵‍💫`, `😶‍🌫️`), mapping each to its human-readable `moodLabel` (e.g., `🥺` -> `Pleading`, `🥳` -> `Partying`). Non-face emojis (objects, animals, food, hearts, flags, hands), multi-emoji strings, and plain text are rejected with `422 INVALID_MOOD_EMOJI`.
+* **Extended Face-Only Static Emoji Library**: In addition to the 7 defaults, the API accepts any single face emoji from the static face-only catalog (`FACE_EMOJI_CATALOG`): **all human/smiley face expressions** (including `☺`/`☹` and face ZWJ sequences such as `😮‍💨`, `😵‍💨`, `😶‍🌫️`), **all animal face emojis** (cat faces `😺`–`😾`, `🐶`, `🐱`, `🐭`, `🐹`, `🐰`, `🦊`, `🐻`, `🐼`, `🐨`, `🐯`, `🦁`, `🐮`, `🐷`, `🐸`, `🐵`, etc.), and **skull face emojis (`💀`, `☠️`)**, normalizing optional `U+FE0F` variation selectors (e.g., `☠` / `☠️`, `☺` / `☺️`, `☹` / `☹️`) to canonical form and mapping each to its human-readable `moodLabel` (e.g., `🥺` -> `Pleading`, `🥳` -> `Partying`, `🦊` -> `Fox Face`, `💀` -> `Skull`). Hand/body gestures (`🤙`, `🤦`, `🙏`), non-face objects/food (`🍕`, `🚀`), hearts, flags, multi-emoji strings, and plain text are rejected with `422 INVALID_MOOD_EMOJI`.
 
 #### `API-S3-01`: `GET /api/mood`
 * **Purpose**: Fetch all `MoodEntry` records and the monthly emoji summary for `/mood` (`FR-S3-01`, `FR-S3-03`).
@@ -83,16 +83,17 @@ All Sprint 1 and Sprint 2 conventions remain active (`api-spec.md`, Sec. 1):
   *(When `totalDaysLogged === 0`, `mostFrequentMoodEmoji` and `mostFrequentMoodLabel` return `null`. Numeric average mood scores are intentionally omitted.)*
 
 #### `API-S3-02`: `PUT /api/mood/:date` *(and `POST /api/mood`)*
-* **Purpose**: Create or update the participant's mood entry and mandatory reflection note for a past/current date (`FR-S3-02`, `BR-S3-01`).
+* **Purpose**: Create or update the participant's mood entry and optional reflection note for a past/current date (`FR-S3-02`, `BR-S3-01`). *(Spec Amendment 2026-12-10: `note` is intentionally optional, superseding the original `habitless_sprint3_draft.pdf` Sec. 2.1 mandatory-note wording.)*
 * **Access**: Authenticated (`PARTICIPANT` only; strictly writes for `req.user.id`).
 * **Route / Body**:
-  * `PUT /api/mood/:date`: `:date` param (`YYYY-MM-DD`); body `{ "moodEmoji": "😌", "note": "Quiet evening reading." }`.
-  * `POST /api/mood` *(optional upsert alias)*: body `{ "entryDate": "2026-11-28", "moodEmoji": "😌", "note": "Quiet evening reading." }`.
+  * `PUT /api/mood/:date` *(optional `?date=YYYY-MM-DD` client local-date anchor, capped at `UTC today + 1 day`)*: `:date` param (`YYYY-MM-DD`); body `{ "moodEmoji": "😌", "moodLabel": "Peaceful", "note": "Quiet evening reading." }` (`moodLabel` and `note` optional; omitted/blank `moodLabel` defaults to the selected emoji's catalog name).
+  * `POST /api/mood` *(optional upsert alias; optional `?date=YYYY-MM-DD` anchor capped at `UTC today + 1 day`)*: body `{ "entryDate": "2026-11-28", "moodEmoji": "😌", "moodLabel": "Peaceful", "note": "Quiet evening reading." }` (`moodLabel` and `note` optional).
 * **Validation Rules (`422`)**:
-  * Invalid or rollover date -> `422 INVALID_DATE_FORMAT`.
-  * `entryDate > anchorToday` (default current UTC date, or optional `anchorDate` header/query in tests? Server checks against current UTC/request `today` guard matching `tracking.controller.ts` — future dates rejected) -> `422 FUTURE_DATE_NOT_ALLOWED`. *(Note: unlike `POST /api/tracking/log` which allows tomorrow UTC for timezone tolerance, mood logging forbids future calendar dates beyond current date.)*
+  * Invalid or rollover date (in `:date`, `entryDate`, or `?date`) -> `422 INVALID_DATE_FORMAT`.
+  * `entryDate > anchorToday` (where `anchorToday` resolves from optional `?date=YYYY-MM-DD` capped at `UTC today + 1 day` for eastern timezones like `UTC+7`, or defaults to `UTC today` when omitted) -> `422 FUTURE_DATE_NOT_ALLOWED`. *(Note: unlike `POST /api/tracking/log` which allows tomorrow UTC directly, mood logging bounds `entryDate` strictly by `anchorToday`.)*
   * `moodEmoji` missing, non-string, multi-emoji, or not in the allowed face-only emoji library -> `422 INVALID_MOOD_EMOJI`.
-  * `note` missing, non-string, blank/whitespace after `.trim()`, or `trimmed.length > 300` -> `422 INVALID_MOOD_NOTE`.
+  * `moodLabel` is optional (`string | null | undefined`): omitted, `null`, or blank/whitespace falls back to the selected emoji's default catalog label. Non-null non-string or `trimmed.length > 60` -> `422 INVALID_MOOD_LABEL`.
+  * `note` is optional (`string | null | undefined`): omitted, `null`, or blank/whitespace normalizes to `""`. If provided as a non-null non-string, or `trimmed.length > 300` -> `422 INVALID_MOOD_NOTE`.
 * **Response `200 OK` (update) / `201 Created` (create)**:
   ```json
   {
