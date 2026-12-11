@@ -43,11 +43,11 @@ Desktop navigation and mobile drawer display:
 * `Dashboard` (`/manager/dashboard`)
 * `Directory` (`/manager/challenges`)
 
-### 2.3. Shared User Account / Security Access (`Header.tsx`, `FR-S3-06`)
-* In both the desktop user actions area (`{user.fullName}`, role badge) and the mobile drawer, add an **Account / Security** trigger (button or menu item opening `AccountSecurityModal` or navigating to `/account/security`) accessible to both `PARTICIPANT` and `PROGRAM_MANAGER`.
+### 2.3. Shared User Account Dropdown Menu (`Header.tsx`, `FR-S3-06`)
+* In `.desktop-user-actions`, convert the `{user.fullName}` + role badge area into an accessible dropdown menu button (`aria-haspopup="menu"`, `aria-expanded`, `aria-label="Account menu for {user.fullName}"`) whose dropdown menu contains **`Change Password`** (navigates to `/account/security`) and **`Log Out`** for both `PARTICIPANT` and `PROGRAM_MANAGER`. In the mobile drawer, include **`Change Password`** (`/account/security`) and **`Log Out`**.
 * Register in `client/src/App.tsx`:
   * `<Route path="/mood" element={<ProtectedRoute allowedRoles={['PARTICIPANT']}><MoodTrackerPage /></ProtectedRoute>} />`
-  * Optional standalone route if page-backed: `<Route path="/account/security" element={<ProtectedRoute allowedRoles={['PARTICIPANT', 'PROGRAM_MANAGER']}><AccountSecurityPage /></ProtectedRoute>} />`
+  * `<Route path="/account/security" element={<ProtectedRoute allowedRoles={['PARTICIPANT', 'PROGRAM_MANAGER']}><AccountSecurityPage /></ProtectedRoute>} />`
 
 ---
 
@@ -86,8 +86,8 @@ Desktop navigation and mobile drawer display:
     * Calls `GET /api/export/csv?...`; on `200 OK`, triggers browser blob download named `habitless-export-<habitsandactivities|moodtracker|combined>-YYYY-MM-DD.csv` (from `Content-Disposition` or dataset-specific fallback date).
     * On `204 No Content` (`X-Export-Empty: true`), skips download and renders a clear non-error informational notice (`role="status"`, e.g., `"No habit or mood data found to export for the selected range."`).
 
-### `UI-S3-03`: Account Security & Password Change (`AccountSecurityModal.tsx` / `/account/security`, `FR-S3-06`–`FR-S3-07`)
-* **Role-Agnostic Entry**: Opens cleanly for both `PARTICIPANT` and `PROGRAM_MANAGER`.
+### `UI-S3-03`: Account Security & Password Change Page (`/account/security`, `AccountSecurityPage.tsx`, `FR-S3-06`–`FR-S3-07`)
+* **Role-Agnostic Standalone Layout**: Opens cleanly for both `PARTICIPANT` and `PROGRAM_MANAGER` as a centered auth-style card (no top `<Header />` navbar, matching `/login`), with a Back link to the caller's home route.
 * **Form Controls**:
   * `Current Password`, `New Password`, and `Confirm New Password` inputs, each paired with an accessible show/hide visibility toggle button (`aria-label="Show current password"` / `"Hide current password"`, etc.).
 * **Real-Time 4-Tier Password Strength Indicator (`BR-S3-03`)**:
@@ -106,7 +106,7 @@ Desktop navigation and mobile drawer display:
   * Live confirmation status (`"Passwords match"` vs. `"Passwords do not match"`) once `Confirm New Password` is non-empty.
 * **Submission Feedback**:
   * Displays inline `role="alert"` error if server returns `401 INVALID_CURRENT_PASSWORD`, `422 PASSWORD_REUSE_NOT_ALLOWED`, `422 WEAK_PASSWORD`, or `422 PASSWORD_MISMATCH`.
-  * On `200 OK`, clears password inputs and displays `"Password updated successfully."` without exposing any password or hash.
+  * On `200 OK`, clears the auth session (`token` cookie + client auth state) and redirects to `/login` displaying `"Password updated successfully. Please log in again with your new password."` so the user must sign in again.
 
 ---
 
@@ -114,4 +114,4 @@ Desktop navigation and mobile drawer display:
 
 * **Desktop (`>= 992px`)**: `/mood` renders full 7-column Mon–Sun grid with generous day cells (`minHeight >= 84px`) and side-by-side summary strip cards; modals center at `maxWidth: 520px`.
 * **Tablet (`768px – 991px`)**: `/mood` 7-column grid and summary strip stay aligned inside `maxWidth: 100%` without horizontal overflow; Export CSV modal and Account Security form remain comfortably legible.
-* **Mobile (`360px – 767px`)**: `Header.tsx` mobile drawer shows `Mood Tracker` and `Account Security`; `/mood` calendar cells compact cleanly (`minHeight >= 56px`, scrollable/compact emoji badges) with single-column summary cards; modal dialogs stack inputs cleanly with `>= 44px` tap targets and zero horizontal page overflow.
+* **Mobile (`360px – 767px`)**: `Header.tsx` mobile drawer shows `Mood Tracker`, `Change Password`, and `Log Out`; `/mood` calendar cells compact cleanly (`minHeight >= 56px`, scrollable/compact emoji badges) with single-column summary cards; modal/page forms stack inputs cleanly with `>= 44px` tap targets and zero horizontal page overflow.

@@ -65,8 +65,9 @@ test.describe('Feature 4: Program Manager Challenge Lifecycle & Participant Join
       (await copyLinkBtn.getAttribute('data-invite-url'));
     expect(invitePath).toContain('/challenges/');
 
-    // 7. Clear cookies / Sign out
-    await page.getByRole('button', { name: /log out/i }).click();
+    // 7. Clear cookies / Sign out via user dropdown
+    await page.getByRole('button', { name: /account menu/i }).click();
+    await page.getByRole('menuitem', { name: /log out/i }).click();
     await page.waitForURL('**/login');
 
     // 8. Register a new participant to join the challenge

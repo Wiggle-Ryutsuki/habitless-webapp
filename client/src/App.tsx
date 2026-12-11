@@ -14,6 +14,7 @@ import { ManagerChallengeDetailPage } from './pages/ManagerChallengeDetailPage.j
 import { ChallengeInvitationPage } from './pages/ChallengeInvitationPage.js';
 import { ChallengesHubPage } from './pages/ChallengesHubPage.js';
 import { MoodTrackerPage } from './pages/MoodTrackerPage.js';
+import { AccountSecurityPage } from './pages/AccountSecurityPage.js';
 import { ProtectedRoute } from './components/ProtectedRoute.js';
 
 export const App: React.FC = () => {
@@ -75,6 +76,15 @@ export const App: React.FC = () => {
             element={
               <ProtectedRoute allowedRoles={['PARTICIPANT']}>
                 <MoodTrackerPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/account/security"
+            element={
+              <ProtectedRoute allowedRoles={['PARTICIPANT', 'PROGRAM_MANAGER']}>
+                <AccountSecurityPage />
               </ProtectedRoute>
             }
           />
