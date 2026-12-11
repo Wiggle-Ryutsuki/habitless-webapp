@@ -150,6 +150,7 @@ export const HabitCalendarPage: React.FC = () => {
           onClose={() => setIsExportModalOpen(false)}
           defaultMonth={calendarMonth}
           defaultYear={calendarYear}
+          defaultDataset="habits"
         />
       </main>
     </div>

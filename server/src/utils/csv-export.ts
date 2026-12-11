@@ -62,6 +62,20 @@ export interface CsvExportBuildResult {
 
 const VALID_SCOPES: ReadonlyArray<ExportScope> = ['month', 'all', 'custom'];
 const VALID_DATASETS: ReadonlyArray<ExportDataset> = ['habits', 'mood', 'combined'];
+const UTF8_BOM = '\uFEFF';
+
+const EXPORT_DATASET_FILENAME_LABELS: Record<ExportDataset, string> = {
+  habits: 'habitsandactivities',
+  mood: 'moodtracker',
+  combined: 'combined',
+};
+
+/**
+ * Formats the dataset-labeled export filename (`habitless-export-<dataset>-YYYY-MM-DD.csv`).
+ */
+export function getCsvExportFilename(dataset: ExportDataset, anchorToday: string): string {
+  return `habitless-export-${EXPORT_DATASET_FILENAME_LABELS[dataset]}-${anchorToday}.csv`;
+}
 
 /**
  * Escapes a single cell value according to RFC-4180 and neutralizes spreadsheet
@@ -205,7 +219,7 @@ function buildAllTimeStartKey(
  * Builds an RFC-4180 UTF-8 CSV report matching habit-stats.ts and mood.ts rules.
  */
 export function buildHabitlessCsvExport(input: CsvExportBuildInput): CsvExportBuildResult {
-  const filename = `habitless-export-${input.anchorToday}.csv`;
+  const filename = getCsvExportFilename(input.dataset, input.anchorToday);
   const anchorTodayDate = toUtcMidnight(input.anchorToday);
   const activeHabits = input.habits.filter((h) => h.isActive);
 
@@ -441,7 +455,7 @@ export function buildHabitlessCsvExport(input: CsvExportBuildInput): CsvExportBu
   }
 
   return {
-    csv: `${lines.join('\r\n')}\r\n`,
+    csv: `${UTF8_BOM}${lines.join('\r\n')}\r\n`,
     isEmpty: false,
     filename,
   };

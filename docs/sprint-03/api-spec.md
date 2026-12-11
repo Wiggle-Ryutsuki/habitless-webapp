@@ -139,7 +139,7 @@ All Sprint 1 and Sprint 2 conventions remain active (`api-spec.md`, Sec. 1):
 * **Success Response `200 OK`**:
   * **Headers**:
     * `Content-Type: text/csv; charset=utf-8`
-    * `Content-Disposition: attachment; filename="habitless-export-YYYY-MM-DD.csv"`
+    * `Content-Disposition: attachment; filename="habitless-export-<habitsandactivities|moodtracker|combined>-YYYY-MM-DD.csv"`
   * **CSV Structure** (RFC-4180 compliant, CRLF/LF line endings, quotes/commas/newlines properly escaped):
     1. **Habit Progress Summary Section** *(when `dataset` is `habits` or `combined`)*:
        - Columns: `Section,Habit Title,Category,Frequency,Start Date,End Date,Target Count,Total Completed Days,Scheduled Days in Range,Completion Rate (%),Current Streak,Highest Streak`

@@ -164,10 +164,11 @@ describe('CSV Export API Integration (API-S3-02)', () => {
     expect(res.headers['content-type']).toContain('text/csv');
     expect(res.headers['content-type']).toContain('charset=utf-8');
     expect(res.headers['content-disposition']).toMatch(
-      /attachment; filename="habitless-export-\d{4}-\d{2}-\d{2}\.csv"/
+      /attachment; filename="habitless-export-combined-\d{4}-\d{2}-\d{2}\.csv"/
     );
 
     const body = res.text;
+    expect(body.startsWith('\uFEFF')).toBe(true);
     expect(body).toContain('"Hydrate, ""Daily"" Check"');
     expect(body).toContain('Daily Habit Activity Log,2026-11-02,"Hydrate, ""Daily"" Check",Health & Fitness,Completed,Personal');
     expect(body).toContain('Daily Mood Tracker Log,2026-11-02,😌,Calm,"Steady morning,\nfollowed by ""calm"" focus"');
@@ -182,6 +183,9 @@ describe('CSV Export API Integration (API-S3-02)', () => {
       .get('/api/export/csv?scope=month&month=11&year=2026&dataset=habits')
       .set('Authorization', `Bearer ${participant1Token}`);
     expect(habitsOnly.status).toBe(200);
+    expect(habitsOnly.headers['content-disposition']).toMatch(
+      /attachment; filename="habitless-export-habitsandactivities-\d{4}-\d{2}-\d{2}\.csv"/
+    );
     expect(habitsOnly.text).toContain('Habit Progress Summary');
     expect(habitsOnly.text).not.toContain('Daily Mood Tracker Log');
 
@@ -190,6 +194,9 @@ describe('CSV Export API Integration (API-S3-02)', () => {
       .get('/api/export/csv?scope=all&dataset=mood')
       .set('Authorization', `Bearer ${participant1Token}`);
     expect(moodAll.status).toBe(200);
+    expect(moodAll.headers['content-disposition']).toMatch(
+      /attachment; filename="habitless-export-moodtracker-\d{4}-\d{2}-\d{2}\.csv"/
+    );
     expect(moodAll.text).toContain('Daily Mood Tracker Log');
     expect(moodAll.text).not.toContain('Habit Progress Summary');
   });

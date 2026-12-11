@@ -419,25 +419,6 @@ export const CsvExportModal: React.FC<CsvExportModalProps> = ({
               <input
                 type="radio"
                 name="export-dataset"
-                value="combined"
-                checked={dataset === 'combined'}
-                onChange={() => setDataset('combined')}
-              />
-              <span>Combined Report</span>
-            </label>
-
-            <label
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                minHeight: '44px',
-                cursor: 'pointer',
-              }}
-            >
-              <input
-                type="radio"
-                name="export-dataset"
                 value="habits"
                 checked={dataset === 'habits'}
                 onChange={() => setDataset('habits')}
@@ -462,6 +443,25 @@ export const CsvExportModal: React.FC<CsvExportModalProps> = ({
                 onChange={() => setDataset('mood')}
               />
               <span>Mood Tracker Logs</span>
+            </label>
+
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                minHeight: '44px',
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="radio"
+                name="export-dataset"
+                value="combined"
+                checked={dataset === 'combined'}
+                onChange={() => setDataset('combined')}
+              />
+              <span>Combined Report (Habit Activity logs + Mood Tracker)</span>
             </label>
           </div>
         </fieldset>
