@@ -39,7 +39,7 @@ describe('CSV Export Modal & Page Triggers (UI-S3-02)', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders Export CSV trigger on /calendar, /habits, and /mood', async () => {
+  it('renders Export CSV trigger on /calendar, /habits, and /mood and auto-selects dataset by active page in expected order', async () => {
     vi.spyOn(HabitsService, 'fetchCalendarMatrix').mockResolvedValue({
       month: 12,
       year: 2026,
@@ -62,7 +62,19 @@ describe('CSV Export Modal & Page Triggers (UI-S3-02)', () => {
         <HabitCalendarPage />
       </MemoryRouter>
     );
-    expect(await screen.findByRole('button', { name: 'Export CSV' })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Export CSV' }));
+    const datasetRadios = screen
+      .getAllByRole('radio')
+      .filter((el) => (el as HTMLInputElement).name === 'export-dataset');
+    expect(datasetRadios.map((el) => (el as HTMLInputElement).value)).toEqual([
+      'habits',
+      'mood',
+      'combined',
+    ]);
+    expect(screen.getByLabelText('Habit Progress & Activity Logs')).toBeChecked();
+    expect(
+      screen.getByLabelText('Combined Report (Habit Activity logs + Mood Tracker)')
+    ).not.toBeChecked();
     cal.unmount();
 
     const dir = render(
@@ -70,7 +82,8 @@ describe('CSV Export Modal & Page Triggers (UI-S3-02)', () => {
         <HabitsDirectoryPage />
       </MemoryRouter>
     );
-    expect(await screen.findByRole('button', { name: 'Export CSV' })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Export CSV' }));
+    expect(screen.getByLabelText('Habit Progress & Activity Logs')).toBeChecked();
     dir.unmount();
 
     render(
@@ -78,7 +91,8 @@ describe('CSV Export Modal & Page Triggers (UI-S3-02)', () => {
         <MoodTrackerPage />
       </MemoryRouter>
     );
-    expect(await screen.findByRole('button', { name: 'Export CSV' })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Export CSV' }));
+    expect(screen.getByLabelText('Mood Tracker Logs')).toBeChecked();
   });
 
   it('supports scope/dataset switching, custom range validation, and 200 OK CSV download', async () => {
@@ -102,7 +116,7 @@ describe('CSV Export Modal & Page Triggers (UI-S3-02)', () => {
         status: 200,
         headers: {
           'Content-Type': 'text/csv; charset=utf-8',
-          'Content-Disposition': 'attachment; filename="habitless-export-2026-12-10.csv"',
+          'Content-Disposition': 'attachment; filename="habitless-export-moodtracker-2026-12-10.csv"',
         },
       })
     );
@@ -141,7 +155,7 @@ describe('CSV Export Modal & Page Triggers (UI-S3-02)', () => {
       expect(anchorClickSpy).toHaveBeenCalledTimes(1);
       expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:mock-csv-url');
       expect(screen.getByTestId('csv-export-status')).toHaveTextContent(
-        'Export downloaded: habitless-export-2026-12-10.csv'
+        'Export downloaded: habitless-export-moodtracker-2026-12-10.csv'
       );
     });
   });
@@ -183,6 +197,7 @@ describe('CSV Export Modal & Page Triggers (UI-S3-02)', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Export CSV' }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByLabelText('Mood Tracker Logs')).toBeChecked();
 
     // 204 empty response -> informational notice, zero file download
     fireEvent.click(screen.getByRole('button', { name: 'Download CSV' }));

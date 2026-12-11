@@ -81,9 +81,9 @@ Desktop navigation and mobile drawer display:
   * `/mood` (`MoodTrackerPage.tsx`)
 * **Export Options Modal / Popover**:
   * **Scope Selector**: `Current Month` (defaults to the active calendar/mood month/year) vs. `All-Time` vs. `Custom Date Range` (`Start Date` & `End Date` date inputs with `endDate >= startDate` check).
-  * **Dataset Selector**: `Combined Report` (default), `Habit Progress & Activity Logs`, or `Mood Tracker Logs`.
+  * **Dataset Selector**: Ordered `Habit Progress & Activity Logs`, `Mood Tracker Logs`, `Combined Report (Habit Activity logs + Mood Tracker)`, auto-selected by active page (`habits` on `/calendar` and `/habits`; `mood` on `/mood`) unless overridden by the user.
   * **Download & Empty-State Feedback**:
-    * Calls `GET /api/export/csv?...`; on `200 OK`, triggers browser blob download named `habitless-export-YYYY-MM-DD.csv` (from `Content-Disposition` or fallback date).
+    * Calls `GET /api/export/csv?...`; on `200 OK`, triggers browser blob download named `habitless-export-<habitsandactivities|moodtracker|combined>-YYYY-MM-DD.csv` (from `Content-Disposition` or dataset-specific fallback date).
     * On `204 No Content` (`X-Export-Empty: true`), skips download and renders a clear non-error informational notice (`role="status"`, e.g., `"No habit or mood data found to export for the selected range."`).
 
 ### `UI-S3-03`: Account Security & Password Change (`AccountSecurityModal.tsx` / `/account/security`, `FR-S3-06`–`FR-S3-07`)

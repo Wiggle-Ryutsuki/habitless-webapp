@@ -28,7 +28,7 @@ It delivers four cohesive workstreams:
 2. **CSV Export REST Endpoint (`server/src/controllers/export.controller.ts`, `server/src/routes/export.routes.ts`, `server/src/app.ts` — `API-S3-04`)**:
    - Mounts `GET /api/export/csv` under `/api/export` protected by `requireAuth` and `requireRole([Role.PARTICIPANT], 'PARTICIPANT_ROLE_REQUIRED')`.
    - Reads only active habits, habit logs, and mood entries owned by `req.user.id`.
-   - Returns `204 No Content` with `X-Export-Empty: true` when no matching habit or mood data applies to the requested scope/dataset, or `200 OK` (`Content-Type: text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="habitless-export-YYYY-MM-DD.csv"`).
+   - Returns `204 No Content` with `X-Export-Empty: true` when no matching habit or mood data applies to the requested scope/dataset, or `200 OK` (`Content-Type: text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="habitless-export-<habitsandactivities|moodtracker|combined>-YYYY-MM-DD.csv"`).
 3. **Reusable Export UI & Client Service (`client/src/components/CsvExportModal.tsx`, `client/src/services/export.service.ts` — `UI-S3-02`)**:
    - Accessible native `<dialog>` export modal allowing selection of scope (`Current Month`, `All-Time`, `Custom Date Range`) and dataset (`Combined Report`, `Habit Progress & Activity Logs`, `Mood Tracker Logs`).
    - Triggers browser file download on `200 OK`, shows an informational `role="status"` notice on `204 No Content`, and shows inline `role="alert"` validation/error alerts on invalid custom date ranges or server/auth errors.
@@ -49,7 +49,7 @@ All capabilities outside Feature 11 are excluded from `feature/11-csv-export`:
 | ID | Type | Description | Feature-11 Target |
 | :--- | :--- | :--- | :--- |
 | **FR-S3-04** | Functional | Export CSV triggers on `/calendar`, `/habits`, and `/mood` with scope (`Current Month` / `All-Time` / `Custom Date Range`) and dataset (`Combined Report` / `Habit Progress & Activity Logs` / `Mood Tracker Logs`) controls. | `CsvExportModal.tsx`, `HabitCalendarPage.tsx`, `HabitsDirectoryPage.tsx`, `MoodTrackerPage.tsx` |
-| **FR-S3-05** | Functional | `GET /api/export/csv` returns RFC-4180 UTF-8 `.csv` (`habitless-export-YYYY-MM-DD.csv`) or `204 No Content` empty guard. | `csv-export.ts`, `export.controller.ts`, `export.routes.ts` |
+| **FR-S3-05** | Functional | `GET /api/export/csv` returns RFC-4180 UTF-8 `.csv` (`habitless-export-<habitsandactivities\|moodtracker\|combined>-YYYY-MM-DD.csv`) or `204 No Content` empty guard. | `csv-export.ts`, `export.controller.ts`, `export.routes.ts` |
 | **BR-S3-02** | Business Rule | Strict `req.user.id` privacy scoping, `habit-stats.ts` & `frequency.ts` calculation parity, RFC-4180 escaping, formula-prefix safety, and `204` empty guard. | `csv-export.ts`, `export.controller.ts` |
 | **AC-S3-04** | Acceptance | Participant downloads valid scoped RFC-4180 `.csv` containing only own records with matching completion rates, streaks, daily logs, and mood entries/summary. | `API-S3-02`, `UI-S3-02`, `E2E-S3-01` |
 | **AC-S3-05** | Acceptance | Empty scope returns `204 No Content` (`X-Export-Empty: true`) and UI displays an informational non-error `role="status"` notice without downloading a blank file. | `API-S3-02`, `UI-S3-02` |
@@ -90,7 +90,7 @@ All capabilities outside Feature 11 are excluded from `feature/11-csv-export`:
   * Converts `null` / `undefined` to `""`.
   * For string inputs, if index 0 matches `=`, `+`, `-`, or `@` (`SAFE_TEXT`), prefixes `'` (single quote) so spreadsheet clients do not interpret user text as executable formulas (`=SUM(...)`, `@cmd`, etc.), while leaving mood emojis, dates, and numbers untouched.
   * Wraps the value in `"..."` and doubles any embedded `"` (`""`) whenever the value contains `,`, `"`, `\r`, or `\n`.
-* Rows are joined with `\r\n` (RFC-4180 standard CRLF).
+* Rows are joined with `\r\n` (RFC-4180 standard CRLF) and prefixed with a **UTF-8 BOM (`\uFEFF`)** so Windows/macOS spreadsheet viewers (Excel, Calc) automatically decode multi-byte Unicode emojis cleanly without ANSI/CP-1252 mojibake.
 
 ### 3.5. Empty-State Detection
 * `hasHabitData = overlappingActiveHabits.length > 0`
@@ -129,7 +129,7 @@ All capabilities outside Feature 11 are excluded from `feature/11-csv-export`:
   * `INVALID_DATE_FORMAT` / `INVALID_DATE_RANGE`
 * **Success (`200 OK`)**:
   * `Content-Type: text/csv; charset=utf-8`
-  * `Content-Disposition: attachment; filename="habitless-export-YYYY-MM-DD.csv"`
+  * `Content-Disposition: attachment; filename="habitless-export-<habitsandactivities|moodtracker|combined>-YYYY-MM-DD.csv"`
 * **Empty Scope (`204 No Content`)**:
   * `X-Export-Empty: true` with empty body.
 
@@ -141,14 +141,14 @@ All capabilities outside Feature 11 are excluded from `feature/11-csv-export`:
 * `downloadCsvExport(options: CsvExportRequestOptions): Promise<CsvExportResult>`
   * Issues `GET /api/export/csv?...` with `credentials: 'include'`.
   * Handles `204 No Content` (`res.status === 204`) cleanly without reading JSON or triggering download -> returns `{ empty: true, filename: null }`.
-  * On `200 OK`: reads `text()` / `blob()`, parses filename from `Content-Disposition` (fallback `habitless-export-${anchorDate}.csv`), and triggers browser download via `Blob` + `<a download>`, returning `{ empty: false, filename }`.
+  * On `200 OK`: reads `text()` / `blob()`, parses filename from `Content-Disposition` (fallback `habitless-export-<habitsandactivities|moodtracker|combined>-${anchorDate}.csv`), and triggers browser download via `Blob` + `<a download>`, returning `{ empty: false, filename }`.
   * On `!res.ok`: parses server error JSON and throws typed `ExportApiError`.
 
 ### 5.2. `client/src/components/CsvExportModal.tsx`
 * Built using native `<dialog>` opened via `showModal()` (with open-attribute fallback for jsdom test environments), `<h1>` title (`aria-labelledby`), close `×` button (`>= 44px`), Escape/Cancel handling, and `overscroll-behavior: contain` styling.
 * Controls:
   * **Scope radio group / selector**: `Current Month`, `All-Time`, `Custom Date Range` (conditionally revealing `Start Date` and `End Date` `<input type="date">`).
-  * **Dataset radio group / selector**: `Combined Report`, `Habit Progress & Activity Logs`, `Mood Tracker Logs`.
+  * **Dataset radio group / selector**: Ordered `Habit Progress & Activity Logs` -> `Mood Tracker Logs` -> `Combined Report (Habit Activity logs + Mood Tracker)`, auto-selected to match the active page (`Habit Progress & Activity Logs` on `/calendar` and `/habits`; `Mood Tracker Logs` on `/mood`), while allowing manual selection override.
   * Inline `role="alert"` validation if custom range is incomplete or `endDate < startDate`, or if API returns an error.
   * Informational `role="status"` notice on `204 No Content` (`"No habit or mood data found to export for the selected range."`) and confirmation notice on download.
 

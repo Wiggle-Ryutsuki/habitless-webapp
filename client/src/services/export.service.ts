@@ -36,18 +36,29 @@ interface RawServerErrorBody {
   };
 }
 
-function extractFilenameFromHeader(headerValue: string | null, fallbackDate: string): string {
+const DATASET_FILENAME_LABELS: Record<ExportDataset, string> = {
+  habits: 'habitsandactivities',
+  mood: 'moodtracker',
+  combined: 'combined',
+};
+
+function extractFilenameFromHeader(
+  headerValue: string | null,
+  dataset: ExportDataset,
+  fallbackDate: string
+): string {
   if (headerValue) {
     const match = /filename="?([^";]+)"?/i.exec(headerValue);
     if (match?.[1]) {
       return match[1];
     }
   }
-  return `habitless-export-${fallbackDate}.csv`;
+  return `habitless-export-${DATASET_FILENAME_LABELS[dataset]}-${fallbackDate}.csv`;
 }
 
 export function triggerCsvDownload(csvText: string, filename: string): void {
-  const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
+  const utf8Content = csvText.startsWith('\uFEFF') ? csvText : `\uFEFF${csvText}`;
+  const blob = new Blob([utf8Content], { type: 'text/csv;charset=utf-8' });
   const objectUrl = URL.createObjectURL(blob);
   try {
     const anchor = document.createElement('a');
@@ -111,6 +122,7 @@ export async function downloadCsvExport(
   const fallbackDate = options.date || new Date().toLocaleDateString('en-CA');
   const filename = extractFilenameFromHeader(
     res.headers.get('Content-Disposition'),
+    options.dataset,
     fallbackDate
   );
 

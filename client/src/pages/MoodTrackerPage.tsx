@@ -616,6 +616,7 @@ export const MoodTrackerPage: React.FC = () => {
         onClose={() => setExportModalOpen(false)}
         defaultMonth={month}
         defaultYear={year}
+        defaultDataset="mood"
         anchorDate={anchorToday}
       />
 

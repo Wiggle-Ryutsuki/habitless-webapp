@@ -139,10 +139,11 @@ describe('CSV Export Domain & RFC-4180 Builder (UT-S3-02)', () => {
     });
 
     expect(result.isEmpty).toBe(false);
-    expect(result.filename).toBe('habitless-export-2026-12-10.csv');
+    expect(result.filename).toBe('habitless-export-combined-2026-12-10.csv');
     expect(result.csv).not.toBeNull();
 
     const csv = result.csv!;
+    expect(csv.startsWith('\uFEFF')).toBe(true);
     expect(csv).not.toContain('Archived Habit');
 
     // Habit Progress Summary checks
@@ -209,5 +210,18 @@ describe('CSV Export Domain & RFC-4180 Builder (UT-S3-02)', () => {
     });
     expect(emptyMoodOnly.isEmpty).toBe(true);
     expect(emptyMoodOnly.csv).toBeNull();
+    expect(emptyMoodOnly.filename).toBe('habitless-export-moodtracker-2026-12-10.csv');
+
+    const habitsOnlyFilename = buildHabitlessCsvExport({
+      scope: 'month',
+      dataset: 'habits',
+      anchorToday: '2026-12-10',
+      rangeStart: '2026-12-01',
+      rangeEnd: '2026-12-31',
+      habits: [],
+      logs: [],
+      moodEntries: [],
+    }).filename;
+    expect(habitsOnlyFilename).toBe('habitless-export-habitsandactivities-2026-12-10.csv');
   });
 });

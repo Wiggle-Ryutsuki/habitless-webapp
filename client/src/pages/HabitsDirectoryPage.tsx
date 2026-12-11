@@ -482,6 +482,7 @@ export const HabitsDirectoryPage: React.FC = () => {
       <CsvExportModal
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}
+        defaultDataset="habits"
       />
     </div>
   );

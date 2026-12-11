@@ -118,20 +118,25 @@ test.describe('Sprint 3 Daily Mood Tracker & CSV Export Journey (E2E-S3-01 - Fea
     await page.getByRole('button', { name: `Export Yoga Stretch, Day ${todayDayNum}: Not completed` }).click();
     await expect(page.getByRole('button', { name: `Export Yoga Stretch, Day ${todayDayNum}: Completed` })).toBeVisible();
 
-    // Verify Export CSV on /mood -> Combined Report
+    // Verify Export CSV on /mood auto-selects Mood Tracker Logs, then switch to Combined Report
     await page.getByRole('link', { name: 'Mood Tracker' }).click();
     await page.waitForURL('**/mood');
     await page.getByRole('button', { name: 'Export CSV' }).click();
     const exportDialog = page.getByRole('dialog');
     await expect(exportDialog).toBeVisible();
+    await expect(exportDialog.getByLabel('Mood Tracker Logs')).toBeChecked();
+    await exportDialog.getByLabel('Combined Report (Habit Activity logs + Mood Tracker)').check();
 
     const [combinedDownload] = await Promise.all([
       page.waitForEvent('download'),
       exportDialog.getByRole('button', { name: 'Download CSV' }).click(),
     ]);
-    expect(combinedDownload.suggestedFilename()).toMatch(/^habitless-export-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(combinedDownload.suggestedFilename()).toMatch(
+      /^habitless-export-combined-\d{4}-\d{2}-\d{2}\.csv$/
+    );
     const combinedPath = await combinedDownload.path();
     const combinedCsv = fs.readFileSync(combinedPath!, 'utf-8');
+    expect(combinedCsv.startsWith('\uFEFF')).toBe(true);
     expect(combinedCsv).toContain('Habit Progress Summary,Export Yoga Stretch');
     expect(combinedCsv).toContain('Daily Habit Activity Log');
     expect(combinedCsv).toContain('Completed,Personal');
@@ -140,20 +145,24 @@ test.describe('Sprint 3 Daily Mood Tracker & CSV Export Journey (E2E-S3-01 - Fea
     expect(combinedCsv).toContain('Mood Summary,Total Days Logged,1,Most Frequent Mood,😊 Happy');
     await exportDialog.getByRole('button', { name: 'Close export modal' }).click();
 
-    // 9. Verify Export CSV on /calendar -> All-Time + Habit Progress & Activity Logs only, plus /habits button
+    // 9. Verify Export CSV on /calendar auto-selects Habit Progress & Activity Logs, switch to All-Time
     await page.getByRole('link', { name: 'Habit Calendar' }).click();
     await page.waitForURL('**/calendar');
     await page.getByRole('button', { name: 'Export CSV' }).click();
     await expect(exportDialog).toBeVisible();
+    await expect(exportDialog.getByLabel('Habit Progress & Activity Logs')).toBeChecked();
     await exportDialog.getByLabel('All-Time').check();
-    await exportDialog.getByLabel('Habit Progress & Activity Logs').check();
 
     const [habitsDownload] = await Promise.all([
       page.waitForEvent('download'),
       exportDialog.getByRole('button', { name: 'Download CSV' }).click(),
     ]);
+    expect(habitsDownload.suggestedFilename()).toMatch(
+      /^habitless-export-habitsandactivities-\d{4}-\d{2}-\d{2}\.csv$/
+    );
     const habitsPath = await habitsDownload.path();
     const habitsCsv = fs.readFileSync(habitsPath!, 'utf-8');
+    expect(habitsCsv.startsWith('\uFEFF')).toBe(true);
     expect(habitsCsv).toContain('Habit Progress Summary,Export Yoga Stretch');
     expect(habitsCsv).not.toContain('Daily Mood Tracker Log');
     await exportDialog.getByRole('button', { name: 'Close export modal' }).click();
