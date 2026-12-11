@@ -54,3 +54,14 @@ button {
   cursor: pointer;
 }
 
+dialog.csv-export-dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+}
+
+dialog.csv-export-dialog::backdrop {
+  background-color: rgba(45, 28, 11, 0.45);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+

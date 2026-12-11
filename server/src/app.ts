@@ -10,6 +10,8 @@ import habitsRoutes from './routes/habits.routes.js';
 import trackingRoutes from './routes/tracking.routes.js';
 import managerRoutes from './routes/manager.routes.js';
 import challengesRoutes from './routes/challenges.routes.js';
+import moodRoutes from './routes/mood.routes.js';
+import exportRoutes from './routes/export.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 export const app = express();
@@ -18,6 +20,7 @@ app.use(
   cors({
     origin: ENV.CLIENT_URL,
     credentials: true,
+    exposedHeaders: ['Content-Disposition', 'X-Export-Empty'],
   })
 );
 
@@ -31,6 +34,8 @@ app.use('/api/habits', habitsRoutes);
 app.use('/api/tracking', trackingRoutes);
 app.use('/api/manager', managerRoutes);
 app.use('/api/challenges', challengesRoutes);
+app.use('/api/mood', moodRoutes);
+app.use('/api/export', exportRoutes);
 
 // Static client serving for unified container (Cloud Run / production)
 const clientDistCandidates = [

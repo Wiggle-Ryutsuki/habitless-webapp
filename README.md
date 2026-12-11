@@ -241,4 +241,4 @@ gcloud secrets versions access latest --secret=habitless-admin-password
 ---
 
 ## 📄 License
-Educational project for **CPE 334 Software Engineering in the Age of AI Agents**. All rights reserved.
+Educational project for **CPE334 Software Engineering in the Age of AI Agents**. All rights reserved.
