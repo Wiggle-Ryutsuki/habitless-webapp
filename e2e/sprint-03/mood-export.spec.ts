@@ -1,11 +1,10 @@
 import { test, expect } from '@playwright/test';
-import fs from 'fs';
 
-test.describe('Sprint 3 Daily Mood Tracker & CSV Export Journey (E2E-S3-01 - Features 10 & 11)', () => {
+test.describe('Sprint 3 Daily Mood Tracker Journey (E2E-S3-01 - Feature 10)', () => {
   const uniqueEmail = `playwright.s3.mood.${Date.now()}@example.com`;
   const password = 'SecurePassword123!';
 
-  test('E2E-S3-01: Participant navigates to /mood, logs face emoji, edits, deletes, creates habit & exports scoped CSV on /mood and /calendar', async ({
+  test('E2E-S3-01: Participant navigates to /mood, logs face emoji without forced note, reloads, edits, deletes, and checks responsive viewports', async ({
     page,
   }) => {
     // 1. Register Participant
@@ -97,69 +96,5 @@ test.describe('Sprint 3 Daily Mood Tracker & CSV Export Journey (E2E-S3-01 - Fea
     await expect(page.getByRole('button', { name: `Log mood for ${todayStr}` })).toBeVisible();
     await expect(page.getByTestId('summary-total-days')).toHaveText('0 days logged');
     await expect(page.getByTestId('summary-top-mood')).toHaveText('No mood entries yet');
-
-    // 8. Re-log today's mood (with escaped quote reflection), create & complete a habit, then export Combined CSV on /mood
-    await page.getByRole('button', { name: `Log mood for ${todayStr}` }).click();
-    await modal.getByRole('radio', { name: '😊 Happy' }).click();
-    await modal.getByLabel('Daily Reflection (Optional)').fill('Feeling "focused", steady pace');
-    await modal.getByRole('button', { name: 'Save Entry' }).click();
-    await expect(page.getByRole('button', { name: `${todayStr}: 😊 Happy` })).toBeVisible();
-
-    await page.getByRole('link', { name: 'Habit Calendar' }).click();
-    await page.waitForURL('**/calendar');
-    await page.getByRole('button', { name: '+ New Habit' }).click();
-    const createHabitDialog = page.getByRole('dialog');
-    await expect(createHabitDialog).toBeVisible();
-    await createHabitDialog.getByLabel(/habit name/i).fill('Export Yoga Stretch');
-    await createHabitDialog.getByRole('button', { name: /save habit/i }).click();
-    await expect(page.getByText('Export Yoga Stretch')).toBeVisible();
-
-    const todayDayNum = new Date().getDate();
-    await page.getByRole('button', { name: `Export Yoga Stretch, Day ${todayDayNum}: Not completed` }).click();
-    await expect(page.getByRole('button', { name: `Export Yoga Stretch, Day ${todayDayNum}: Completed` })).toBeVisible();
-
-    // Verify Export CSV on /mood -> Combined Report
-    await page.getByRole('link', { name: 'Mood Tracker' }).click();
-    await page.waitForURL('**/mood');
-    await page.getByRole('button', { name: 'Export CSV' }).click();
-    const exportDialog = page.getByRole('dialog');
-    await expect(exportDialog).toBeVisible();
-
-    const [combinedDownload] = await Promise.all([
-      page.waitForEvent('download'),
-      exportDialog.getByRole('button', { name: 'Download CSV' }).click(),
-    ]);
-    expect(combinedDownload.suggestedFilename()).toMatch(/^habitless-export-\d{4}-\d{2}-\d{2}\.csv$/);
-    const combinedPath = await combinedDownload.path();
-    const combinedCsv = fs.readFileSync(combinedPath!, 'utf-8');
-    expect(combinedCsv).toContain('Habit Progress Summary,Export Yoga Stretch');
-    expect(combinedCsv).toContain('Daily Habit Activity Log');
-    expect(combinedCsv).toContain('Completed,Personal');
-    expect(combinedCsv).toContain('Daily Mood Tracker Log');
-    expect(combinedCsv).toContain('😊,Happy,"Feeling ""focused"", steady pace"');
-    expect(combinedCsv).toContain('Mood Summary,Total Days Logged,1,Most Frequent Mood,😊 Happy');
-    await exportDialog.getByRole('button', { name: 'Close export modal' }).click();
-
-    // 9. Verify Export CSV on /calendar -> All-Time + Habit Progress & Activity Logs only, plus /habits button
-    await page.getByRole('link', { name: 'Habit Calendar' }).click();
-    await page.waitForURL('**/calendar');
-    await page.getByRole('button', { name: 'Export CSV' }).click();
-    await expect(exportDialog).toBeVisible();
-    await exportDialog.getByLabel('All-Time').check();
-    await exportDialog.getByLabel('Habit Progress & Activity Logs').check();
-
-    const [habitsDownload] = await Promise.all([
-      page.waitForEvent('download'),
-      exportDialog.getByRole('button', { name: 'Download CSV' }).click(),
-    ]);
-    const habitsPath = await habitsDownload.path();
-    const habitsCsv = fs.readFileSync(habitsPath!, 'utf-8');
-    expect(habitsCsv).toContain('Habit Progress Summary,Export Yoga Stretch');
-    expect(habitsCsv).not.toContain('Daily Mood Tracker Log');
-    await exportDialog.getByRole('button', { name: 'Close export modal' }).click();
-
-    await page.getByRole('link', { name: 'Habits', exact: true }).click();
-    await page.waitForURL('**/habits');
-    await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible();
   });
 });

@@ -5,20 +5,15 @@ import { EditHabitModal, HabitToEdit } from '../components/EditHabitModal.js';
 import { HabitQuickViewModal } from '../components/HabitQuickViewModal.js';
 import { NewHabitModal } from '../components/NewHabitModal.js';
 import { CalendarNotes } from '../components/CalendarNotes.js';
-import { CsvExportModal } from '../components/CsvExportModal.js';
 import { CalendarHabit, DailyNote, Habit } from '../types/habit.js';
 import { fetchNotes, fetchHabits } from '../services/habits.service.js';
 
 export const HabitCalendarPage: React.FC = () => {
-  const now = new Date();
   const [selectedHabitForEdit, setSelectedHabitForEdit] = useState<HabitToEdit | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [quickViewHabit, setQuickViewHabit] = useState<CalendarHabit | null>(null);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [isNewModalOpen, setIsNewModalOpen] = useState(false);
-  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
-  const [calendarMonth, setCalendarMonth] = useState(now.getMonth() + 1);
-  const [calendarYear, setCalendarYear] = useState(now.getFullYear());
   const [refreshKey, setRefreshKey] = useState(0);
 
   const [notes, setNotes] = useState<DailyNote[]>([]);
@@ -107,11 +102,6 @@ export const HabitCalendarPage: React.FC = () => {
           onEditHabit={handleEditHabit}
           onQuickViewHabit={handleQuickViewHabit}
           onNewHabitClick={() => setIsNewModalOpen(true)}
-          onExportCsvClick={() => setIsExportModalOpen(true)}
-          onMonthChange={(y, m) => {
-            setCalendarYear(y);
-            setCalendarMonth(m);
-          }}
           refreshKey={refreshKey}
         />
 
@@ -143,13 +133,6 @@ export const HabitCalendarPage: React.FC = () => {
           isOpen={isNewModalOpen}
           onClose={() => setIsNewModalOpen(false)}
           onHabitCreated={handleHabitCreated}
-        />
-
-        <CsvExportModal
-          isOpen={isExportModalOpen}
-          onClose={() => setIsExportModalOpen(false)}
-          defaultMonth={calendarMonth}
-          defaultYear={calendarYear}
         />
       </main>
     </div>

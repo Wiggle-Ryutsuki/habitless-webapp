@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Header } from '../components/Header.js';
 import { MoodEntryModal } from '../components/MoodEntryModal.js';
-import { CsvExportModal } from '../components/CsvExportModal.js';
 import { computeMonthlySummaryFromEntries } from '../constants/moodEmojis.js';
 import { fetchMoodMonth, MoodApiError } from '../services/mood.service.js';
 import type { MonthlyMoodSummary, MoodEntry } from '../types/mood.js';
@@ -55,7 +54,6 @@ export const MoodTrackerPage: React.FC = () => {
   const [modalOpen, setModalOpen] = useState<boolean>(false);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedEntry, setSelectedEntry] = useState<MoodEntry | null>(null);
-  const [exportModalOpen, setExportModalOpen] = useState<boolean>(false);
 
   const loadMonth = useCallback(
     async (targetMonth: number, targetYear: number) => {
@@ -197,26 +195,8 @@ export const MoodTrackerPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               gap: '0.75rem',
-              flexWrap: 'wrap',
             }}
           >
-            <button
-              type="button"
-              onClick={() => setExportModalOpen(true)}
-              style={{
-                minHeight: '44px',
-                padding: '0.5rem 1rem',
-                borderRadius: '8px',
-                border: '1px solid var(--walnut)',
-                backgroundColor: 'var(--color-surface)',
-                color: 'var(--walnut)',
-                fontWeight: 600,
-                fontSize: '0.875rem',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              Export CSV
-            </button>
             <button
               type="button"
               onClick={handlePrevMonth}
@@ -609,14 +589,6 @@ export const MoodTrackerPage: React.FC = () => {
         onClose={handleCloseModal}
         onSaved={handleEntrySaved}
         onDeleted={handleEntryDeleted}
-      />
-
-      <CsvExportModal
-        isOpen={exportModalOpen}
-        onClose={() => setExportModalOpen(false)}
-        defaultMonth={month}
-        defaultYear={year}
-        anchorDate={anchorToday}
       />
 
       <style>{`

@@ -9,7 +9,6 @@ import {
 import { fetchHabits } from '../services/habits.service.js';
 import { Habit } from '../types/habit.js';
 import { ChallengeInfoModal } from '../components/ChallengeInfoModal.js';
-import { CsvExportModal } from '../components/CsvExportModal.js';
 
 const outlinedButtonStyle: React.CSSProperties = {
   backgroundColor: 'var(--color-surface)',
@@ -45,7 +44,6 @@ export const HabitsDirectoryPage: React.FC = () => {
   const [challengeModalOpen, setChallengeModalOpen] = useState(false);
   const [selectedChallengeProgramId, setSelectedChallengeProgramId] = useState<number | null>(null);
   const [selectedChallengeStatus, setSelectedChallengeStatus] = useState<'ACTIVE' | 'ENDED' | null>(null);
-  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
   const handleOpenChallengeModal = (programId: number, status?: 'ACTIVE' | 'ENDED' | null) => {
     setSelectedChallengeProgramId(programId);
@@ -144,18 +142,9 @@ export const HabitsDirectoryPage: React.FC = () => {
               Select any habit to view its completion heatmap and streak statistics
             </p>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              onClick={() => setIsExportModalOpen(true)}
-              style={outlinedButtonStyle}
-            >
-              Export CSV
-            </button>
-            <Link to="/calendar" style={outlinedButtonStyle}>
-              Back to Calendar
-            </Link>
-          </div>
+          <Link to="/calendar" style={outlinedButtonStyle}>
+            Back to Calendar
+          </Link>
         </div>
 
         {/* Search & Category Filter */}
@@ -477,11 +466,6 @@ export const HabitsDirectoryPage: React.FC = () => {
         initialChallengeStatus={selectedChallengeStatus}
         onClose={() => setChallengeModalOpen(false)}
         onEnrollmentChanged={loadHabits}
-      />
-
-      <CsvExportModal
-        isOpen={isExportModalOpen}
-        onClose={() => setIsExportModalOpen(false)}
       />
     </div>
   );
