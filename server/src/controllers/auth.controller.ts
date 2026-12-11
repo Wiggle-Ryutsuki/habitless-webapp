@@ -5,6 +5,7 @@ import { Role } from '@prisma/client';
 import { prisma } from '../db/prisma.js';
 import { ENV } from '../config/env.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { evaluatePasswordStrength, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../utils/password-strength.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -195,6 +196,96 @@ export async function getMe(req: Request, res: Response, next: NextFunction) {
       fullName: user.fullName,
       role: user.role,
       isActive: user.isActive,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function changePassword(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { currentPassword, newPassword, confirmPassword } = req.body || {};
+    const fieldErrors: Array<{ field: string; message: string }> = [];
+
+    if (typeof currentPassword !== 'string' || currentPassword.length === 0) {
+      fieldErrors.push({ field: 'currentPassword', message: 'Current password is required.' });
+    }
+    if (typeof newPassword !== 'string' || newPassword.length === 0) {
+      fieldErrors.push({ field: 'newPassword', message: 'New password is required.' });
+    }
+    if (typeof confirmPassword !== 'string' || confirmPassword.length === 0) {
+      fieldErrors.push({ field: 'confirmPassword', message: 'Password confirmation is required.' });
+    }
+
+    if (fieldErrors.length > 0) {
+      throw new AppError(
+        422,
+        'VALIDATION_ERROR',
+        'Current password, new password, and confirmation are required.',
+        fieldErrors
+      );
+    }
+
+    if (!req.user) {
+      throw new AppError(401, 'UNAUTHORIZED', 'Authentication required.');
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      select: { id: true, passwordHash: true, isActive: true },
+    });
+
+    if (!user || !user.isActive) {
+      throw new AppError(401, 'UNAUTHORIZED', 'Authentication required.');
+    }
+
+    const currentMatches = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!currentMatches) {
+      throw new AppError(401, 'INVALID_CURRENT_PASSWORD', 'Current password is incorrect.');
+    }
+
+    if (newPassword !== confirmPassword) {
+      throw new AppError(422, 'PASSWORD_MISMATCH', 'New password and confirmation do not match.');
+    }
+
+    const strength = evaluatePasswordStrength(newPassword);
+    if (
+      newPassword.length < PASSWORD_MIN_LENGTH ||
+      newPassword.length > PASSWORD_MAX_LENGTH ||
+      !strength.isAcceptable
+    ) {
+      throw new AppError(
+        422,
+        'WEAK_PASSWORD',
+        'Password must be at least 8 characters and meet Fair strength (at least 2 character classes).'
+      );
+    }
+
+    const isReused = await bcrypt.compare(newPassword, user.passwordHash);
+    if (isReused) {
+      throw new AppError(
+        422,
+        'PASSWORD_REUSE_NOT_ALLOWED',
+        'New password cannot be the same as your current password.'
+      );
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash },
+    });
+
+    res.clearCookie('token', {
+      path: '/',
+      httpOnly: true,
+      sameSite: 'lax',
+    });
+
+    return res.status(200).json({
+      message: 'Password updated successfully. Please log in again with your new password.',
+      strengthTier: strength.tier,
     });
   } catch (error) {
     next(error);

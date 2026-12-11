@@ -174,9 +174,10 @@ All Sprint 1 and Sprint 2 conventions remain active (`api-spec.md`, Sec. 1):
   5. Reusing current password (`await bcrypt.compare(newPassword, user.passwordHash)`) -> **`422 PASSWORD_REUSE_NOT_ALLOWED`** (`"New password cannot be the same as your current password."`).
   6. Never logs or returns `currentPassword`, `newPassword`, `confirmPassword`, or `passwordHash`.
 * **Response `200 OK`**:
+  Clears the active `token` cookie (`Set-Cookie: token=; ...`) to enforce re-authentication with the rotated password.
   ```json
   {
-    "message": "Password updated successfully.",
+    "message": "Password updated successfully. Please log in again with your new password.",
     "strengthTier": "Strong"
   }
   ```

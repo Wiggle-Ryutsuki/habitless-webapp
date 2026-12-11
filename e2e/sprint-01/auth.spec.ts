@@ -28,8 +28,9 @@ test.describe('Feature 1: Authentication & RBAC E2E Flows', () => {
     await page.waitForURL('**/calendar');
     await expect(page.getByText('Playwright Participant')).toBeVisible();
 
-    // 6. Log out
-    await page.getByRole('button', { name: /log out/i }).click();
+    // 6. Log out via user dropdown
+    await page.getByRole('button', { name: /account menu/i }).click();
+    await page.getByRole('menuitem', { name: /log out/i }).click();
     await page.waitForURL('**/login');
   });
 
@@ -47,8 +48,9 @@ test.describe('Feature 1: Authentication & RBAC E2E Flows', () => {
     await expect(page.getByRole('heading', { name: 'Challenge Programs' })).toBeVisible();
     await expect(page.getByText(/dr. jordan wells/i)).toBeVisible();
 
-    // 4. Log out
-    await page.getByRole('button', { name: /log out/i }).click();
+    // 4. Log out via user dropdown
+    await page.getByRole('button', { name: /account menu/i }).click();
+    await page.getByRole('menuitem', { name: /log out/i }).click();
     await page.waitForURL('**/login');
   });
 });
