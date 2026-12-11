@@ -10,6 +10,8 @@ export interface CalendarMatrixProps {
   onEditHabit: (habit: CalendarHabit) => void;
   onQuickViewHabit?: (habit: CalendarHabit) => void;
   onNewHabitClick?: () => void;
+  onExportCsvClick?: () => void;
+  onMonthChange?: (year: number, month: number) => void;
   refreshKey?: number;
 }
 
@@ -19,6 +21,8 @@ export const CalendarMatrix: React.FC<CalendarMatrixProps> = ({
   onEditHabit,
   onQuickViewHabit,
   onNewHabitClick,
+  onExportCsvClick,
+  onMonthChange,
   refreshKey,
 }) => {
   const now = new Date();
@@ -40,6 +44,11 @@ export const CalendarMatrix: React.FC<CalendarMatrixProps> = ({
     setSelectedChallengeStatus(status || null);
     setChallengeModalOpen(true);
   };
+
+  // Notify parent when displayed month/year changes
+  useEffect(() => {
+    onMonthChange?.(currentYear, currentMonth);
+  }, [currentYear, currentMonth, onMonthChange]);
 
   // Load calendar matrix on month/year/refreshKey change
   useEffect(() => {
@@ -279,6 +288,8 @@ export const CalendarMatrix: React.FC<CalendarMatrixProps> = ({
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '12px',
             backgroundColor: '#ffffff',
             padding: '16px 20px',
             borderBottom: '1px solid #feeac7',
@@ -343,24 +354,48 @@ export const CalendarMatrix: React.FC<CalendarMatrixProps> = ({
             </button>
           </div>
 
-          {onNewHabitClick && (
-            <button
-              type="button"
-              onClick={onNewHabitClick}
-              style={{
-                backgroundColor: '#724319',
-                color: '#ffffff',
-                border: 'none',
-                padding: '10px 18px',
-                borderRadius: '6px',
-                fontSize: '14px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                boxShadow: '0 2px 6px rgba(114, 67, 25, 0.2)',
-              }}
-            >
-              + New Habit
-            </button>
+          {(onExportCsvClick || onNewHabitClick) && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              {onExportCsvClick && (
+                <button
+                  type="button"
+                  onClick={onExportCsvClick}
+                  style={{
+                    backgroundColor: '#ffffff',
+                    color: '#724319',
+                    border: '1px solid #724319',
+                    padding: '10px 16px',
+                    borderRadius: '6px',
+                    fontSize: '14px',
+                    fontWeight: 600,
+                    minHeight: '44px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Export CSV
+                </button>
+              )}
+              {onNewHabitClick && (
+                <button
+                  type="button"
+                  onClick={onNewHabitClick}
+                  style={{
+                    backgroundColor: '#724319',
+                    color: '#ffffff',
+                    border: 'none',
+                    padding: '10px 18px',
+                    borderRadius: '6px',
+                    fontSize: '14px',
+                    fontWeight: 600,
+                    minHeight: '44px',
+                    cursor: 'pointer',
+                    boxShadow: '0 2px 6px rgba(114, 67, 25, 0.2)',
+                  }}
+                >
+                  + New Habit
+                </button>
+              )}
+            </div>
           )}
         </div>
 
