@@ -58,5 +58,63 @@ describe('Color Swatch Picker Component (UI-02)', () => {
     fireEvent.keyDown(firstSwatch, { key: 'ArrowLeft' });
     expect(handleChange).toHaveBeenCalledWith('#ad1457');
   });
+
+  it('Lab 7 (FR-05-REV): displays palette capacity counter and allows adding custom color', () => {
+    const handleChange = vi.fn();
+    render(<ColorPicker value="#448aff" onChange={handleChange} id="custom-picker" />);
+
+    expect(screen.getByTestId('palette-counter')).toHaveTextContent(/8\/16 colors/i);
+
+    // Click Add Custom Color button to open confirm panel
+    const addBtn = screen.getByRole('button', { name: /add custom color/i });
+    fireEvent.click(addBtn);
+
+    const addInput = screen.getByLabelText(/custom color picker input/i);
+    expect(addInput).toBeInTheDocument();
+
+    // Select color (#9c27b0) and confirm
+    fireEvent.change(addInput, { target: { value: '#9c27b0' } });
+    const confirmBtn = screen.getByRole('button', { name: /save/i });
+    fireEvent.click(confirmBtn);
+
+    expect(handleChange).toHaveBeenCalledWith('#9c27b0');
+    expect(screen.getByTestId('palette-counter')).toHaveTextContent(/9\/16 colors/i);
+  });
+
+  it('Lab 7 (FR-05-REV): disables add color input when maximum 16 colors is reached', () => {
+    // Fill localStorage with 16 colors
+    const sixteenColors = Array.from({ length: 16 }, (_, i) => ({
+      name: `Color ${i + 1}`,
+      hex: `#${i.toString(16).padStart(2, '0')}0000`,
+    }));
+    localStorage.setItem('habitless_custom_palette', JSON.stringify(sixteenColors));
+
+    const handleChange = vi.fn();
+    render(<ColorPicker value="#000000" onChange={handleChange} id="max-picker" />);
+
+    expect(screen.getByTestId('palette-counter')).toHaveTextContent(/16\/16 colors \(Max reached\)/i);
+    expect(screen.queryByRole('button', { name: /add custom color/i })).not.toBeInTheDocument();
+
+    localStorage.removeItem('habitless_custom_palette');
+  });
+
+  it('Lab 7 (FR-05-REV): supports editing selected color swatch via edit color input', () => {
+    const handleChange = vi.fn();
+    render(<ColorPicker value="#448aff" onChange={handleChange} id="edit-picker" />);
+
+    // Click Edit Color button to open edit panel
+    const editBtn = screen.getByRole('button', { name: /edit color/i });
+    fireEvent.click(editBtn);
+
+    const editInput = screen.getByLabelText(/edit selected color input/i);
+    expect(editInput).toBeInTheDocument();
+
+    // Edit selected color from #448aff to #e91e63 and confirm
+    fireEvent.change(editInput, { target: { value: '#e91e63' } });
+    const saveBtn = screen.getByRole('button', { name: /save/i });
+    fireEvent.click(saveBtn);
+
+    expect(handleChange).toHaveBeenCalledWith('#e91e63');
+  });
 });
 

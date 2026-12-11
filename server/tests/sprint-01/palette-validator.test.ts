@@ -29,12 +29,12 @@ describe('Fixed Habit Palette Color Validator (UT-01)', () => {
     }
   });
 
-  it('rejects arbitrary hex colors outside the approved palette', () => {
-    expect(isValidHabitColor('#9C27B0')).toBe(false);
-    expect(isValidHabitColor('#000000')).toBe(false);
-    expect(isValidHabitColor('#ffffff')).toBe(false);
-    expect(isValidHabitColor('#724319')).toBe(false); // Walnut (theme, not habit)
-    expect(isValidHabitColor('#feeac7')).toBe(false); // Papaya Whip (theme, not habit)
+  it('accepts custom hex colors under Lab 7 revised rule (BR-02-REV)', () => {
+    expect(isValidHabitColor('#9C27B0')).toBe(true);
+    expect(isValidHabitColor('#000000')).toBe(true);
+    expect(isValidHabitColor('#ffffff')).toBe(true);
+    expect(isValidHabitColor('#724319')).toBe(true); // Custom brown
+    expect(isValidHabitColor('#feeac7')).toBe(true); // Custom papaya whip
   });
 
   it('rejects malformed strings, names, and empty inputs', () => {
