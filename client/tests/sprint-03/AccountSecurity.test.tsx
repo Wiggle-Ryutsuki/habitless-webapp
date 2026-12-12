@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { Header } from '../../src/components/Header.js';
+import { ProtectedRoute } from '../../src/components/ProtectedRoute.js';
 import { AccountSecurityPage } from '../../src/pages/AccountSecurityPage.js';
 import { LoginPage } from '../../src/pages/LoginPage.js';
 import * as AuthContextModule from '../../src/context/AuthContext.js';
@@ -225,6 +227,82 @@ describe('Account Security Page & Header User Dropdown (UI-S3-03 - Feature 12)',
 
     await waitFor(() => {
       expect(logoutMock).toHaveBeenCalledTimes(1);
+      expect(logoutMock).toHaveBeenCalledWith({ skipRequest: true });
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Password updated successfully. Please log in again with your new password.'
+      );
+      expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
+    });
+  });
+
+  it('DEF-HL-03 regression: inside ProtectedRoute, lands cleanly on /login (no ?redirect=) and displays status banner when session clears', async () => {
+    sessionStorage.clear();
+    vi.spyOn(AuthService, 'changePassword').mockResolvedValueOnce({
+      message: 'Password updated successfully. Please log in again with your new password.',
+      strengthTier: 'Strong',
+    });
+
+    const LocationProbe = () => {
+      const loc = useLocation();
+      return <div data-testid="login-location">{`${loc.pathname}${loc.search}`}</div>;
+    };
+
+    const StatefulProtectedHarness = () => {
+      const [currentUser, setCurrentUser] = useState<typeof mockParticipant | null>(mockParticipant);
+
+      vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+        user: currentUser,
+        isLoading: false,
+        error: null,
+        login: vi.fn(),
+        register: vi.fn(),
+        logout: async () => {
+          setCurrentUser(null);
+        },
+        clearError: vi.fn(),
+      });
+
+      return (
+        <MemoryRouter initialEntries={['/account/security']}>
+          <Routes>
+            <Route
+              path="/account/security"
+              element={
+                <ProtectedRoute allowedRoles={['PARTICIPANT', 'PROGRAM_MANAGER']}>
+                  <AccountSecurityPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/login"
+              element={
+                <>
+                  <LocationProbe />
+                  <LoginPage />
+                </>
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      );
+    };
+
+    render(<StatefulProtectedHarness />);
+
+    fireEvent.change(screen.getByLabelText('Current Password'), {
+      target: { value: 'OldPassword123!' },
+    });
+    fireEvent.change(screen.getByLabelText('New Password'), {
+      target: { value: 'NewStrongPass!26' },
+    });
+    fireEvent.change(screen.getByLabelText('Confirm New Password'), {
+      target: { value: 'NewStrongPass!26' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Update Password' }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('login-location')).toHaveTextContent('/login');
+      expect(screen.getByTestId('login-location').textContent).not.toContain('redirect=');
       expect(screen.getByRole('status')).toHaveTextContent(
         'Password updated successfully. Please log in again with your new password.'
       );

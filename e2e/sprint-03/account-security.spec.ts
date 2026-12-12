@@ -87,13 +87,21 @@ test.describe('Feature 12: Account Security Page, User Dropdown & Forced Re-Logi
     }
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    // 8. Submit valid Strong password -> automatically signed out & redirected to /login requiring re-auth
+    // 8. Submit valid Strong password -> automatically signed out & redirected cleanly to /login without spurious /api/auth/logout 401
+    let logoutCalled = false;
+    page.on('request', (req) => {
+      if (req.url().includes('/api/auth/logout')) {
+        logoutCalled = true;
+      }
+    });
+
     await newInput.fill(newPassword);
     await confirmInput.fill(newPassword);
     await expect(page.getByText('Passwords match')).toBeVisible();
     await page.getByRole('button', { name: 'Update Password' }).click();
 
-    await page.waitForURL('**/login');
+    await page.waitForURL((url) => url.pathname === '/login' && url.search === '');
+    expect(logoutCalled).toBe(false);
     await expect(page.getByRole('status')).toHaveText(
       'Password updated successfully. Please log in again with your new password.'
     );
