@@ -78,12 +78,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return data.user;
   };
 
-  const logout = async () => {
+  const logout = async (options?: { skipRequest?: boolean }) => {
     try {
-      await fetch('/api/auth/logout', {
-        method: 'POST',
-        credentials: 'include',
-      });
+      if (!options?.skipRequest) {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          credentials: 'include',
+        });
+      }
     } finally {
       setUser(null);
       setError(null);

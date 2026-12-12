@@ -86,7 +86,8 @@ test.describe('Sprint 2 Feature 9: Program Manager Analytics, Directory & Previe
     await expect(page.getByText('PUBLISHED', { exact: true })).toBeVisible();
 
     // Manager A logs out
-    await page.getByRole('button', { name: /log out/i }).click();
+    await page.getByRole('button', { name: /account menu/i }).click();
+    await page.getByRole('menuitem', { name: /log out/i }).click();
     await page.waitForURL('**/login');
 
     // -------------------------------------------------------------------------
@@ -128,7 +129,8 @@ test.describe('Sprint 2 Feature 9: Program Manager Analytics, Directory & Previe
 
     // Participant logs out
     await page.getByRole('button', { name: /close modal/i }).click();
-    await page.getByRole('button', { name: /log out/i }).click();
+    await page.getByRole('button', { name: /account menu/i }).click();
+    await page.getByRole('menuitem', { name: /log out/i }).click();
     await page.waitForURL('**/login');
 
     // -------------------------------------------------------------------------

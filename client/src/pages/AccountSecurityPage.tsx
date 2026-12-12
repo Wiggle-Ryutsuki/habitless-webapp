@@ -138,18 +138,22 @@ export const AccountSecurityPage: React.FC = () => {
         newPassword,
         confirmPassword,
       });
+      const statusMessage =
+        result.message ||
+        'Password updated successfully. Please log in again with your new password.';
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      await logout();
+      try {
+        sessionStorage.setItem('habitless_login_status', statusMessage);
+      } catch {
+        // Ignore storage errors in restricted environments
+      }
       navigate('/login', {
         replace: true,
-        state: {
-          statusMessage:
-            result.message ||
-            'Password updated successfully. Please log in again with your new password.',
-        },
+        state: { statusMessage },
       });
+      await logout({ skipRequest: true });
     } catch (err) {
       if (err instanceof AuthApiError) {
         setErrorMessage(err.message);

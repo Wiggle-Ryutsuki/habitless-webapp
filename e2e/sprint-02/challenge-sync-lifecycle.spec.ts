@@ -44,7 +44,8 @@ test.describe('Sprint 2 Feature 8: Challenge Sync, Lifecycle, Ratings & Comments
     await expect(page.getByText('PUBLISHED', { exact: true })).toBeVisible();
 
     // Manager logs out
-    await page.getByRole('button', { name: /log out/i }).click();
+    await page.getByRole('button', { name: /account menu/i }).click();
+    await page.getByRole('menuitem', { name: /log out/i }).click();
     await page.waitForURL('**/login');
 
     // -------------------------------------------------------------------------
@@ -104,7 +105,8 @@ test.describe('Sprint 2 Feature 8: Challenge Sync, Lifecycle, Ratings & Comments
     await expect(challengeBadge).toContainText('Challenge');
 
     // Participant logs out
-    await page.getByRole('button', { name: /log out/i }).click();
+    await page.getByRole('button', { name: /account menu/i }).click();
+    await page.getByRole('menuitem', { name: /log out/i }).click();
     await page.waitForURL('**/login');
 
     // -------------------------------------------------------------------------
@@ -137,7 +139,8 @@ test.describe('Sprint 2 Feature 8: Challenge Sync, Lifecycle, Ratings & Comments
     await expect(page.getByText('PUBLISHED', { exact: true })).toBeVisible();
 
     // Manager logs out
-    await page.getByRole('button', { name: /log out/i }).click();
+    await page.getByRole('button', { name: /account menu/i }).click();
+    await page.getByRole('menuitem', { name: /log out/i }).click();
     await page.waitForURL('**/login');
 
     // -------------------------------------------------------------------------
