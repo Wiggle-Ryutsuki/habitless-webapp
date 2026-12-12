@@ -1,13 +1,41 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthForm } from '../components/AuthForm.js';
 import { useAuth } from '../context/AuthContext.js';
+
+const LOGIN_STATUS_STORAGE_KEY = 'habitless_login_status';
 
 export const LoginPage: React.FC = () => {
   const { user, isLoading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const statusMessage = (location.state as { statusMessage?: string } | null)?.statusMessage;
+  const stateStatusMessage = (location.state as { statusMessage?: string } | null)?.statusMessage;
+  const [statusMessage, setStatusMessage] = useState<string | undefined>(() => {
+    if (stateStatusMessage) {
+      return stateStatusMessage;
+    }
+    try {
+      return sessionStorage.getItem(LOGIN_STATUS_STORAGE_KEY) ?? undefined;
+    } catch {
+      return undefined;
+    }
+  });
+
+  useEffect(() => {
+    if (stateStatusMessage && stateStatusMessage !== statusMessage) {
+      setStatusMessage(stateStatusMessage);
+    }
+  }, [stateStatusMessage, statusMessage]);
+
+  useEffect(() => {
+    if (statusMessage) {
+      try {
+        sessionStorage.removeItem(LOGIN_STATUS_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors in restricted environments
+      }
+    }
+  }, [statusMessage]);
 
   useEffect(() => {
     if (!isLoading && user) {

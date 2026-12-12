@@ -43,8 +43,19 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowe
     );
   }
 
-  // Not logged in -> Redirect to login with intended path
+  // Not logged in -> Redirect to login (preserving password-update redirect without ?redirect= noise)
   if (!user) {
+    let pendingLoginStatus: string | null = null;
+    try {
+      pendingLoginStatus = sessionStorage.getItem('habitless_login_status');
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
+
+    if (pendingLoginStatus) {
+      return <Navigate to="/login" replace state={{ statusMessage: pendingLoginStatus }} />;
+    }
+
     return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname)}`} replace />;
   }
 

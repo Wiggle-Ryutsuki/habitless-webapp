@@ -15,7 +15,7 @@ export interface AuthContextType {
   error: string | null;
   login: (email: string, password: string) => Promise<User>;
   register: (data: { email: string; password: string; fullName: string; role: Role }) => Promise<User>;
-  logout: () => Promise<void>;
+  logout: (options?: { skipRequest?: boolean }) => Promise<void>;
   clearError: () => void;
 }
 

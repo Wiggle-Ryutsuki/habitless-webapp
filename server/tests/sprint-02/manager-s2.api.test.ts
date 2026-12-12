@@ -18,6 +18,20 @@ describe('Feature 9: Manager Analytics, Directory & Details API (API-S2-08 / API
   let progDraftId: number; // Manager 2, DRAFT
 
   beforeAll(async () => {
+    // Clean up any stale test fixtures if a previous run exited before afterAll
+    await prisma.challengeProgram.deleteMany({
+      where: {
+        manager: {
+          email: { in: [manager1Email, manager2Email] },
+        },
+      },
+    });
+    await prisma.user.deleteMany({
+      where: {
+        email: { in: [manager1Email, manager2Email, participantEmail] },
+      },
+    });
+
     // 1. Create Manager 1
     const m1Res = await request(app)
       .post('/api/auth/register')
