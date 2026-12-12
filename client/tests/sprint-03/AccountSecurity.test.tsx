@@ -301,8 +301,7 @@ describe('Account Security Page & Header User Dropdown (UI-S3-03 - Feature 12)',
     fireEvent.click(screen.getByRole('button', { name: 'Update Password' }));
 
     await waitFor(() => {
-      expect(screen.getByTestId('login-location')).toHaveTextContent('/login');
-      expect(screen.getByTestId('login-location').textContent).not.toContain('redirect=');
+      expect(screen.getByTestId('login-location').textContent).toBe('/login');
       expect(screen.getByRole('status')).toHaveTextContent(
         'Password updated successfully. Please log in again with your new password.'
       );

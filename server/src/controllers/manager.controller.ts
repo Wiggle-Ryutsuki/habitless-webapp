@@ -570,7 +570,12 @@ export async function getManagerAnalytics(req: Request, res: Response, next: Nex
           averageRating,
         };
       })
-      .sort((a, b) => b.enrollmentCount - a.enrollmentCount || b.averageRating - a.averageRating)
+      .sort(
+        (a, b) =>
+          b.enrollmentCount - a.enrollmentCount ||
+          b.averageRating - a.averageRating ||
+          b.id - a.id
+      )
       .slice(0, 10);
 
     const categoryMap = new Map<
