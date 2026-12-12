@@ -85,27 +85,27 @@ HabitLess employs a multi-tiered automated testing hierarchy designed to validat
 ## 4. Responsive and Visual Checklist
 
 * **Desktop Viewport (&ge; 992px)**:
-  * [ ] Full 31-day desktop calendar matrix with frozen left side daily habit column (`HABITS`, with edit buttons), top date header illuminating today's editable column, and right goal achieved column (target vs achieved count).
-  * [ ] Checkmark cells rendered in each habit's assigned color (from the 8 habit palette tokens).
-  * [ ] Notes section rendered below calendar grid with timestamped reflection entries and `+ New Note` button.
-  * [ ] Dashboard navigation link triggers 'Dashboard is still under construction' popup notification.
-  * [ ] Side-by-side challenge builder and date pickers.
-  * [ ] Centered content container (max-width 1200px) on Papaya Whip canvas (`#feeac7`).
+  * [x] Full 31-day desktop calendar matrix with frozen left side daily habit column (`HABITS`, with edit buttons), top date header illuminating today's editable column, and right goal achieved column (target vs achieved count).
+  * [x] Checkmark cells rendered in each habit's assigned color (from the 8 habit palette tokens).
+  * [x] Notes section rendered below calendar grid with timestamped reflection entries and `+ New Note` button.
+  * [x] Dashboard navigation link triggers 'Dashboard is still under construction' popup notification.
+  * [x] Side-by-side challenge builder and date pickers.
+  * [x] Centered content container (max-width 1200px) on Papaya Whip canvas (`#feeac7`).
 * **Tablet Viewport (768px – 991px)**:
-  * [ ] Horizontal scroll container for the 31-day calendar matrix with pinned habit title headers.
-  * [ ] Side daily habits list wraps cleanly; challenge cards adjust to 2-column grid.
-  * [ ] Form controls maintain standard 42px touch heights.
+  * [x] Horizontal scroll container for the 31-day calendar matrix with pinned habit title headers.
+  * [x] Side daily habits list wraps cleanly; challenge cards adjust to 2-column grid.
+  * [x] Form controls maintain standard 42px touch heights.
 * **Mobile Viewport (< 768px)**:
-  * [ ] Calendar matrix switches to an interactive 7-day rolling strip with a week selector.
-  * [ ] Side daily habit items display as stacked full-width cards with large &ge;44px checkbox targets in the active day column.
-  * [ ] Single-column vertical form layouts with zero horizontal viewport overflow.
-  * [ ] Responsive 'under construction' toast notification when accessing Dashboard.
+  * [x] Calendar matrix switches to an interactive 7-day rolling strip with a week selector.
+  * [x] Side daily habit items display as stacked full-width cards with large &ge;44px checkbox targets in the active day column.
+  * [x] Single-column vertical form layouts with zero horizontal viewport overflow.
+  * [x] Responsive 'under construction' toast notification when accessing Dashboard.
 * **Visual & Accessibility (All Viewports)**:
-  * [ ] Form fields display red asterisk (`*`) for required inputs with field-level validation messages.
-  * [ ] High contrast ratios (>4.5:1) verified for Walnut text on Papaya Whip background.
-  * [ ] Interactive calendar cells feature `aria-label` detailing habit, date, and completion status.
-  * [ ] Top illuminated active day column features `aria-current="date"`.
-  * [ ] Completed status represented by both color change and explicit checkmark glyph `✓`.
+  * [x] Form fields display red asterisk (`*`) for required inputs with field-level validation messages.
+  * [x] High contrast ratios (>4.5:1) verified for Walnut text on Papaya Whip background.
+  * [x] Interactive calendar cells feature `aria-label` detailing habit, date, and completion status.
+  * [x] Top illuminated active day column features `aria-current="date"`.
+  * [x] Completed status represented by both color change and explicit checkmark glyph `✓`.
 
 ---
 
